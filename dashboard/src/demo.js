@@ -28,7 +28,7 @@ export const examples = {
   },
 };
 
-const defaultChat = { available: true, multi_turn: true, max_turns: 6, session_ttl_seconds: 1800 };
+const defaultChat = { available: true, multi_turn: false, max_turns: 1, session_ttl_seconds: 1800 };
 
 function wait(ms, signal) {
   return new Promise((resolve, reject) => {
