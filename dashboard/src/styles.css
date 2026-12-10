@@ -77,7 +77,6 @@ legend { padding: 0; }
 .global-banner { align-items: center; border-width: 0 0 1px; border-radius: 0; padding: 8px 24px; }
 .global-banner p { flex: 1; }
 .global-banner[data-tone='demo'] { background: #edf4f0; color: var(--primary); }
-.notice.info { color: var(--primary); background: var(--green-bg); border-color: #a8c8c0; }
 .global-banner[data-tone='warn'], .notice.warning { color: var(--amber); background: var(--amber-bg); border-color: #d2a78b; }
 .global-banner[data-tone='offline'], .notice.danger { color: var(--red); background: var(--red-bg); border-color: var(--red); }
 .notice .icon { margin-top: 2px; }

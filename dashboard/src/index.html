@@ -177,14 +177,6 @@
         <button class="button small" id="new-session" type="button" hidden><span class="icon"
             aria-hidden="true">add_comment</span>Sesi baru</button>
       </div>
-      <div id="chat-context-banner" class="notice info">
-        <span class="icon" id="chat-hint-icon" aria-hidden="true">forum</span>
-        <div>
-          <strong id="chat-hint-title">Percakapan multi-turn aktif</strong>
-          <p id="chat-hint" class="text-small">Model mengingat pertanyaan dan jawaban sebelumnya dalam sesi ini serta
-            melihat kartu hasil Anda. Ajukan pertanyaan lanjutan secara alami.</p>
-        </div>
-      </div>
       <div id="chat-empty" class="panel chat-empty"><span class="icon" aria-hidden="true">assignment</span>
         <h3 id="chat-empty-title">Kartu hasil belum tersedia</h3>
         <p id="chat-empty-text" class="muted">Isi formulir lalu tekan Hitung risiko untuk mulai bertanya tentang kartu
@@ -202,8 +194,8 @@
         <div id="chat-feedback" class="feedback" role="status" hidden></div>
         <form id="chat-form" autocomplete="off">
           <label class="sr-only" for="chat-input">Pertanyaan tentang hasil</label>
-          <textarea id="chat-input" rows="2" maxlength="500" aria-describedby="chat-hint"
-            placeholder="Hitung risiko terlebih dahulu untuk bertanya…" disabled></textarea>
+          <textarea id="chat-input" rows="2" maxlength="500" placeholder="Hitung risiko terlebih dahulu untuk bertanya…"
+            disabled></textarea>
           <div class="chat-actions"><span id="char-count" class="mono muted">0/500</span>
             <div class="button-group">
               <button class="button small" id="stop-chat" type="button" hidden>Hentikan</button><button

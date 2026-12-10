@@ -53,8 +53,6 @@ try {
   await text('#emergency-text', /tekanan darah sangat tinggi/);
 
   await page.getByRole('button', { name: 'Tanya tentang hasil ini' }).click();
-  await visible('#chat-hint');
-  await text('#chat-hint', /mengingat pertanyaan dan jawaban sebelumnya/);
   assert.equal(await page.locator('#chat-input').evaluate((node) => node === document.activeElement), true);
   await page.getByRole('button', { name: 'Tolong jelaskan hasil saya.' }).click();
   await page.getByRole('button', { name: 'Kirim', exact: true }).click();
@@ -154,8 +152,6 @@ try {
   await page.locator('#global-banner').waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: 'Hitung risiko' }).click();
   await visible('#result-content');
-  await visible('#chat-hint');
-  await text('#chat-hint', /mengingat pertanyaan dan jawaban sebelumnya/);
   await text('#chat-status', /Giliran 0\/5/);
   behavior = 'chat-error';
   await page.locator('#chat-input').fill('Pertanyaan uji 1');

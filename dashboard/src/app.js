@@ -314,14 +314,6 @@ function refreshChat() {
   const ready = Boolean(assessment && available);
   const blocked = Boolean(!ready || chatRequest || session.closed || Date.now() < rateLimitedUntil);
 
-  const banner = $('chat-context-banner');
-  banner.className = multiTurn ? 'notice info' : 'notice warning';
-  $('chat-hint-icon').textContent = multiTurn ? 'forum' : 'info';
-  $('chat-hint-title').textContent = multiTurn ? 'Percakapan multi-turn aktif' : 'Setiap pertanyaan berdiri sendiri';
-  $('chat-hint').textContent = multiTurn
-    ? 'Model mengingat pertanyaan dan jawaban sebelumnya dalam sesi ini serta melihat kartu hasil Anda. Ajukan pertanyaan lanjutan secara alami.'
-    : 'Model melihat kartu hasil Anda, tetapi tidak mengingat pertanyaan atau jawaban sebelumnya. Sebutkan kembali topik yang ingin Anda tanyakan.';
-
   $('chat-title-label').textContent = ready && !multiTurn ? 'Tanya satu pertanyaan tentang hasil' : 'Tanya tentang hasil';
   $('chat-status').textContent = chatStatus();
   $('new-session').hidden = !ready || (session.turn === 0 && !session.closed);
