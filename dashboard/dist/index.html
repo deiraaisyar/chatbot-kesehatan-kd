@@ -112,16 +112,25 @@
     </main>
 
     <aside class="chat-rail" aria-labelledby="chat-title">
-      <div class="chat-header"><div><h2 id="chat-title" tabindex="-1"><span class="icon" aria-hidden="true">chat</span>Tanya tentang hasil</h2><span id="chat-status" class="mono muted" role="status">Menunggu kartu</span></div></div>
-      <div class="notice warning">
-        <span class="icon" aria-hidden="true">info</span>
-        <div><strong>Setiap pertanyaan berdiri sendiri</strong><p id="chat-hint" class="text-small">Model melihat kartu hasil Anda, tetapi tidak mengingat pertanyaan atau jawaban sebelumnya. Sebutkan kembali topik yang ingin Anda tanyakan.</p></div>
+      <div class="chat-header">
+        <div>
+          <h2 id="chat-title" tabindex="-1"><span class="icon" aria-hidden="true">chat</span><span id="chat-title-label">Tanya tentang hasil</span></h2>
+          <span id="chat-status" class="mono muted" role="status">Menunggu kartu</span>
+        </div>
+        <button class="button small" id="new-session" type="button" hidden><span class="icon" aria-hidden="true">add_comment</span>Sesi baru</button>
+      </div>
+      <div id="chat-context-banner" class="notice info">
+        <span class="icon" id="chat-hint-icon" aria-hidden="true">forum</span>
+        <div>
+          <strong id="chat-hint-title">Percakapan multi-turn aktif</strong>
+          <p id="chat-hint" class="text-small">Model mengingat pertanyaan dan jawaban sebelumnya dalam sesi ini serta melihat kartu hasil Anda. Ajukan pertanyaan lanjutan secara alami.</p>
+        </div>
       </div>
       <div id="chat-empty" class="panel chat-empty"><span class="icon" aria-hidden="true">assignment</span><h3 id="chat-empty-title">Kartu hasil belum tersedia</h3><p id="chat-empty-text" class="muted">Isi formulir lalu tekan Hitung risiko untuk mulai bertanya tentang kartu hasil.</p></div>
       <div id="chat-transcript" class="transcript" role="log" aria-label="Percakapan" aria-live="polite" hidden></div>
       <div class="chat-bottom">
         <div class="notice" aria-label="Informasi tanya jawab"><span class="icon" aria-hidden="true">info</span><p class="text-small" id="chat-disclaimer"></p></div>
-        <div id="suggestion-area" hidden><p class="small-heading">Saran pertanyaan</p><div id="suggestions" class="suggestions"></div></div>
+        <div id="suggestion-area" hidden><p class="small-heading" id="suggestion-heading">Saran pertanyaan</p><div id="suggestions" class="suggestions"></div></div>
         <div id="chat-feedback" class="feedback" role="status" hidden></div>
         <form id="chat-form" autocomplete="off">
           <label class="sr-only" for="chat-input">Pertanyaan tentang hasil</label>

@@ -28,7 +28,31 @@ export const examples = {
   },
 };
 
-const defaultChat = { available: true, multi_turn: false, max_turns: 1, session_ttl_seconds: 1800 };
+const defaultChat = { available: true, multi_turn: true, max_turns: 5, session_ttl_seconds: 1800 };
+
+function buildDemoReply(scenario, turns, message = '') {
+  if (!turns.length) return scenario.answer;
+  const prevQuestion = turns.at(-1)?.question?.trim();
+  const q = message.toLowerCase();
+  const topicNote = prevQuestion ? `Melanjutkan percakapan sebelumnya ("${prevQuestion.slice(0, 60)}${prevQuestion.length > 60 ? '…' : ''}"), ` : '';
+
+  if (/makan|diet|gula|garam|lemak/.test(q)) {
+    return `${topicNote}untuk skenario contoh ini (BMI ${scenario.input.bmi}, TD ${scenario.input.sbp}/${scenario.input.dbp} mmHg, HDL ${scenario.input.hdl} mg/dL), Anda dapat memperhatikan pola makan seimbang: batasi asupan garam, gula tambahan, dan lemak jenuh, serta perbanyak sayur dan buah.`;
+  }
+  if (/olahraga|aktivitas|gerak/.test(q)) {
+    return `${topicNote}aktivitas fisik rutin seperti jalan cepat atau olahraga intensitas sedang dapat membantu menjaga tekanan darah (${scenario.input.sbp}/${scenario.input.dbp} mmHg) dan kadar HDL (${scenario.input.hdl} mg/dL) pada skenario contoh ini.`;
+  }
+  if (/dokter|periksa|fasilitas|puskesmas|kapan/.test(q)) {
+    const urgent = scenario.peringatan?.length
+      ? 'Karena terdapat peringatan tekanan darah sangat tinggi pada kartu ini, segera periksakan diri ke fasilitas kesehatan.'
+      : 'Anda dapat membawa ringkasan kartu risiko ini saat berkonsultasi rutin dengan dokter atau tenaga kesehatan.';
+    return `${topicNote}${urgent}`;
+  }
+  if (/sederhana|singkat|inti|pertama|langkah/.test(q)) {
+    return `${topicNote}langkah utamanya adalah memantau kategori yang masih di atas normal pada kartu Anda (BMI: ${scenario.kategori.bmi}, tekanan darah: ${scenario.kategori.tekanan_darah}) dan mendiskusikannya dengan tenaga kesehatan.`;
+  }
+  return `${topicNote}berdasarkan kartu contoh yang sama, risiko hipertensi tercatat ${scenario.risiko.hipertensi.persen_perkiraan} (${scenario.risiko.hipertensi.tingkat}), diabetes ${scenario.risiko.diabetes.persen_perkiraan} (${scenario.risiko.diabetes.tingkat}), dan kolesterol tinggi ${scenario.risiko.kolesterol_tinggi.persen_perkiraan} (${scenario.risiko.kolesterol_tinggi.tingkat}).`;
+}
 
 function wait(ms, signal) {
   return new Promise((resolve, reject) => {
@@ -83,17 +107,19 @@ export function createDemoApi() {
         versions: demoVersions,
       };
     },
-    async chat(id, { session_id }, signal) {
+    async chat(id, { session_id, message }, signal) {
       await wait(900, signal);
       const now = Date.now();
       if (id !== current?.id || current.expires <= now) throw new ApiError('Hasil sudah kedaluwarsa.', { status: 410, code: 'assessment_not_found' });
-      const session = session_id ? sessions.get(session_id) : { id: `cht_demo_${now.toString(36)}`, turn: 0, expires: now + 1_800_000 };
+      const session = session_id ? sessions.get(session_id) : { id: `cht_demo_${now.toString(36)}`, turns: [], expires: now + 1_800_000 };
       if (!session || session.expires <= now) throw new ApiError('Sesi tanya jawab berakhir.', { status: 410, code: 'session_not_found' });
-      if (session.turn >= defaultChat.max_turns) throw new ApiError('Batas pertanyaan tercapai.', { status: 409, code: 'turn_limit_reached' });
-      session.turn += 1;
+      if (session.turns.length >= defaultChat.max_turns) throw new ApiError('Batas pertanyaan tercapai.', { status: 409, code: 'turn_limit_reached' });
+      const reply = buildDemoReply(current.scenario, session.turns, message);
+      const answer = `${reply}\n\n${disclaimer}`;
+      session.turns.push({ question: message ?? '', answer });
       sessions.set(session.id, session);
       return {
-        session_id: session.id, answer: `${current.scenario.answer}\n\n${disclaimer}`, turn: session.turn,
+        session_id: session.id, answer, turn: session.turns.length,
         guard: { ok: true, flags: [] }, fallback: true, model_version: demoVersions.chat,
       };
     },

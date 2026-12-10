@@ -54,29 +54,33 @@ try {
 
   await page.getByRole('button', { name: 'Tanya tentang hasil ini' }).click();
   await visible('#chat-hint');
-  await text('#chat-hint', /tidak mengingat pertanyaan atau jawaban sebelumnya/);
+  await text('#chat-hint', /mengingat pertanyaan dan jawaban sebelumnya/);
   assert.equal(await page.locator('#chat-input').evaluate((node) => node === document.activeElement), true);
   await page.getByRole('button', { name: 'Tolong jelaskan hasil saya.' }).click();
   await page.getByRole('button', { name: 'Kirim', exact: true }).click();
   await page.getByRole('button', { name: 'Hentikan' }).click();
   await page.getByText('Permintaan dihentikan.', { exact: true }).waitFor();
-  await text('#chat-status', /0 dari 5/);
+  await text('#chat-status', /Giliran 0\/5/);
   assert.equal(await page.locator('.bubble').count(), 0);
   await page.getByRole('button', { name: 'Kirim', exact: true }).click();
   await visible('.bubble .fallback');
-  await text('#chat-status', /1 dari 5/);
+  await text('#chat-status', /Giliran 1\/5/);
   await text('#result-disclaimer', /bukan diagnosis/);
   await screenshot('02-hasil-dan-chat');
   for (let number = 2; number <= 5; number += 1) {
-    await page.locator('#suggestions button').nth(number - 1).click();
+    await page.locator('#suggestions button').first().click();
     await page.locator('#send-chat').click();
-    await page.getByText(`${number} dari 5 pertanyaan terjawab`, { exact: true }).waitFor();
+    await text('#chat-status', new RegExp(`${number}\\/5`));
   }
   assert.equal(await page.locator('.bubble .fallback').count(), 5);
   assert.equal(await page.locator('#chat-input').isDisabled(), true);
   assert.equal(await page.locator('#send-chat').isDisabled(), true);
+  await page.locator('#new-session').click();
+  await text('#chat-status', /Giliran 0\/5/);
+  assert.equal(await page.locator('.bubble').count(), 0);
+  assert.equal(await page.locator('#chat-input').isEnabled(), true);
   await loadCase('low');
-  await text('#chat-status', /0 dari 5/);
+  await text('#chat-status', /Giliran 0\/5/);
   assert.equal(await page.locator('.bubble').count(), 0);
   assert.equal(await page.locator('#chat-input').isEnabled(), true);
 
@@ -101,6 +105,7 @@ try {
   const meta = await mock.meta();
   const sample = await mock.assess(examples.low.input);
   let behavior = 'offline';
+  let chatTurn = 0;
   const payloads = [];
   await page.route('**/v1/**', async (route) => {
     const request = route.request();
@@ -120,7 +125,8 @@ try {
     payloads.push(request.postDataJSON());
     assert.equal(path, `/v1/assessments/${sample.assessment_id}/chat`);
     if (behavior === 'chat-error') return route.fulfill({ status: 504, json: { error: { code: 'model_timeout' } } });
-    return route.fulfill({ json: { session_id: 'cht_sintetis', answer: 'Jawaban API uji.', turn: 1, guard: { ok: true, flags: [] }, fallback: false } });
+    chatTurn += 1;
+    return route.fulfill({ json: { session_id: 'cht_sintetis', answer: 'Jawaban API uji.', turn: chatTurn, guard: { ok: true, flags: [] }, fallback: false } });
   });
   await page.getByRole('link', { name: 'Pengaturan', exact: true }).click();
   await page.getByText('Raspberry Pi', { exact: true }).click();
@@ -149,13 +155,13 @@ try {
   await page.getByRole('button', { name: 'Hitung risiko' }).click();
   await visible('#result-content');
   await visible('#chat-hint');
-  await text('#chat-hint', /tidak mengingat pertanyaan atau jawaban sebelumnya/);
-  await text('#chat-status', /0 dari 5/);
+  await text('#chat-hint', /mengingat pertanyaan dan jawaban sebelumnya/);
+  await text('#chat-status', /Giliran 0\/5/);
   behavior = 'chat-error';
   await page.locator('#chat-input').fill('Pertanyaan uji 1');
   await page.locator('#send-chat').click();
   await page.getByText('Jawaban terlalu lama. Silakan coba lagi.').waitFor();
-  await text('#chat-status', /0 dari 5/);
+  await text('#chat-status', /Giliran 0\/5/);
   assert.equal(await page.locator('#chat-input').inputValue(), 'Pertanyaan uji 1');
 
   behavior = 'online';
@@ -163,15 +169,15 @@ try {
     const message = `Pertanyaan uji ${number}`;
     await page.locator('#chat-input').fill(message);
     await page.locator('#send-chat').click();
-    await page.getByText(`${number} dari 5 pertanyaan terjawab`, { exact: true }).waitFor();
-    assert.deepEqual(payloads.at(-1), { session_id: null, message });
+    await text('#chat-status', new RegExp(`${number}\\/5`));
+    assert.deepEqual(payloads.at(-1), { session_id: number === 1 ? null : 'cht_sintetis', message });
   }
   assert.equal(await page.getByText('Jawaban API uji.', { exact: true }).count(), 5);
   assert.equal(await page.locator('#chat-input').isDisabled(), true);
   assert.equal(await page.locator('#send-chat').isDisabled(), true);
   await page.getByRole('link', { name: 'Penilaian', exact: true }).click();
   await page.getByRole('button', { name: 'Hitung risiko' }).click();
-  await page.getByText('0 dari 5 pertanyaan terjawab', { exact: true }).waitFor();
+  await text('#chat-status', /Giliran 0\/5/);
   assert.equal(await page.locator('.bubble').count(), 0);
   assert.equal(await page.locator('#chat-input').isEnabled(), true);
   const storage = await page.evaluate(() => Object.entries(localStorage));

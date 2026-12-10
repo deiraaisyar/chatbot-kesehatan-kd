@@ -6,28 +6,38 @@ import { mountFields, setForm, showFieldErrors, updateFields } from './form.js';
 import { renderResult } from './result.js';
 
 const unavailable = 'Fitur tanya jawab belum tersedia. Anda tetap dapat melihat hasil risiko.';
-const questionLimit = 5;
+const ended = 'Sesi tanya jawab berakhir. Tekan Sesi baru untuk memulai percakapan baru.';
+const limit = 'Batas giliran percakapan untuk sesi ini tercapai. Tekan Sesi baru untuk melanjutkan.';
 const views = { penilaian: 'assessment-title', hasil: 'result-title', pengaturan: 'settings-title' };
-const questions = [
+const starterQuestions = [
   'Tolong jelaskan hasil saya.', 'Kenapa risiko hipertensi saya tinggi?',
   'Apa yang bisa saya lakukan untuk menurunkan risiko?', 'Apakah saya perlu ke dokter?', 'Seberapa akurat hasil ini?',
+];
+const followUpQuestions = [
+  'Apa langkah pertama yang paling penting?', 'Pola makan seperti apa yang disarankan?',
+  'Kapan saya sebaiknya periksa ke dokter?', 'Bisakah jelaskan dengan bahasa yang lebih sederhana?',
 ];
 
 const connectionForm = $('connection-form');
 const form = $('assessment-form');
 const transcript = $('chat-transcript');
 const chatInput = $('chat-input');
-const suggestionButtons = questions.map((question) => {
-  const button = element('button', 'button small', question);
-  button.type = 'button';
-  button.addEventListener('click', () => {
-    chatInput.value = question;
-    updateComposer();
-    chatInput.focus();
+let suggestionButtons = [];
+
+function renderSuggestions(list, disabled) {
+  suggestionButtons = list.map((question) => {
+    const button = element('button', 'button small', question);
+    button.type = 'button';
+    button.disabled = disabled;
+    button.addEventListener('click', () => {
+      chatInput.value = question;
+      updateComposer();
+      chatInput.focus();
+    });
+    return button;
   });
-  return button;
-});
-$('suggestions').append(...suggestionButtons);
+  $('suggestions').replaceChildren(...suggestionButtons);
+}
 
 function saved(key) {
   try { return localStorage.getItem(`kartu-risiko-pi:${key}`); } catch { return null; }
@@ -52,9 +62,10 @@ let assessmentExpiry;
 let assessmentRequest = null;
 let chatUnavailable = false;
 let chatRequest = null;
+let chatTimer;
 let rateTimer;
 let rateLimitedUntil = 0;
-let answeredQuestions = 0;
+let session = { id: null, turn: 0, closed: false };
 let view;
 
 function showView(focus = true) {
@@ -148,9 +159,9 @@ function refreshConnection() {
 
   $('api-version').textContent = meta?.api_version ? `v${meta.api_version}` : '—';
   const models = Object.keys(diseases).map((key) => modelRow(`${key}.onnx`, mode === 'demo' ? 'Simulasi' : !health ? 'Belum diperiksa' : health.risk?.[key] === 'ok' ? 'Siap' : 'Belum siap'));
-  const chatName = mode === 'demo' ? 'Jawaban contoh' : health?.versions?.chat || health?.chat?.backend || 'Chat lokal';
+  const chatName = mode === 'demo' ? 'Chatbot demo (multi-turn)' : health?.versions?.chat || health?.chat?.backend || 'Chat lokal';
   models.push(modelRow(chatName, mode === 'demo' ? 'Simulasi' : !health ? 'Belum diperiksa' : chatReady() ? 'Siap' : 'Belum siap',
-    chatReady() ? `${questionLimit} pertanyaan terpisah per kartu` : ''));
+    chatReady() ? (isMultiTurn() ? `Multi-turn · maks ${maxTurns()} giliran per sesi` : 'Satu pertanyaan per sesi') : ''));
   $('model-status').replaceChildren(...models);
   refreshSettings();
   refreshAssessment();
@@ -215,11 +226,19 @@ async function connect(nextMode, nextUrl = apiUrl, nextToken = token, interactiv
 function clearSession() {
   chatRequest?.abort();
   chatRequest = null;
-  answeredQuestions = 0;
+  clearTimeout(chatTimer);
+  session = { id: null, turn: 0, closed: false };
   transcript.replaceChildren();
   transcript.hidden = true;
   chatInput.value = '';
   clearFeedback($('chat-feedback'));
+}
+
+function closeSession(reason) {
+  clearTimeout(chatTimer);
+  session.closed = true;
+  showFeedback($('chat-feedback'), reason);
+  refreshChat();
 }
 
 function clearAssessment(expired = false) {
@@ -264,10 +283,24 @@ function showAssessmentError(error) {
   node.focus();
 }
 
+function isMultiTurn() {
+  return Boolean(meta?.chat?.multi_turn);
+}
+
+function maxTurns() {
+  return isMultiTurn() ? Math.max(1, meta?.chat?.max_turns ?? 5) : 1;
+}
+
 function chatStatus() {
   if (!assessment) return 'Menunggu kartu';
   if (!chatReady()) return 'Tanya jawab belum tersedia';
-  return `${answeredQuestions} dari ${questionLimit} pertanyaan terjawab`;
+  const total = maxTurns();
+  if (session.closed) return `Sesi selesai (${session.turn}/${total})`;
+  if (isMultiTurn()) {
+    const minutes = Math.ceil((meta?.chat?.session_ttl_seconds ?? 0) / 60);
+    return `Giliran ${session.turn}/${total}${minutes ? ` · Sesi ${minutes} mnt` : ''}`;
+  }
+  return `Pertanyaan ${session.turn}/${total}`;
 }
 
 function updateComposer() {
@@ -277,30 +310,60 @@ function updateComposer() {
 
 function refreshChat() {
   const available = chatReady();
+  const multiTurn = isMultiTurn();
   const ready = Boolean(assessment && available);
-  const complete = answeredQuestions >= questionLimit;
-  const blocked = Boolean(!ready || chatRequest || complete || Date.now() < rateLimitedUntil);
+  const blocked = Boolean(!ready || chatRequest || session.closed || Date.now() < rateLimitedUntil);
+
+  const banner = $('chat-context-banner');
+  banner.className = multiTurn ? 'notice info' : 'notice warning';
+  $('chat-hint-icon').textContent = multiTurn ? 'forum' : 'info';
+  $('chat-hint-title').textContent = multiTurn ? 'Percakapan multi-turn aktif' : 'Setiap pertanyaan berdiri sendiri';
+  $('chat-hint').textContent = multiTurn
+    ? 'Model mengingat pertanyaan dan jawaban sebelumnya dalam sesi ini serta melihat kartu hasil Anda. Ajukan pertanyaan lanjutan secara alami.'
+    : 'Model melihat kartu hasil Anda, tetapi tidak mengingat pertanyaan atau jawaban sebelumnya. Sebutkan kembali topik yang ingin Anda tanyakan.';
+
+  $('chat-title-label').textContent = ready && !multiTurn ? 'Tanya satu pertanyaan tentang hasil' : 'Tanya tentang hasil';
   $('chat-status').textContent = chatStatus();
+  $('new-session').hidden = !ready || (session.turn === 0 && !session.closed);
   $('chat-empty').hidden = ready && !transcript.hidden;
-  $('chat-empty-title').textContent = !assessment ? 'Kartu hasil belum tersedia' : available ? 'Mulai tanya jawab' : 'Tanya jawab belum tersedia';
+  $('chat-empty-title').textContent = !assessment ? 'Kartu hasil belum tersedia' : available ? 'Mulai percakapan' : 'Tanya jawab belum tersedia';
   $('chat-empty-text').textContent = !assessment ? 'Isi formulir lalu tekan Hitung risiko untuk mulai bertanya tentang kartu hasil.' :
-    available ? 'Pilih saran atau tulis pertanyaan tentang kartu ini.' : unavailable;
+    available ? 'Pilih saran atau tulis pertanyaan tentang kartu ini. Anda dapat melanjutkan percakapan di sesi yang sama.' : unavailable;
   $('chat-disclaimer').textContent = assessment?.card?.disclaimer || meta?.disclaimer || disclaimer;
-  $('focus-chat').hidden = !ready || complete;
-  $('suggestion-area').hidden = !ready || complete;
+  $('focus-chat').hidden = !ready || session.closed;
+
+  const showSuggestions = ready && !session.closed;
+  $('suggestion-area').hidden = !showSuggestions;
+  if (showSuggestions) {
+    const isFollowUp = multiTurn && session.turn > 0;
+    $('suggestion-heading').textContent = isFollowUp ? 'Saran pertanyaan lanjutan' : 'Saran pertanyaan';
+    renderSuggestions(isFollowUp ? followUpQuestions : starterQuestions, blocked);
+  }
+
   $('stop-chat').hidden = !chatRequest;
-  for (const button of suggestionButtons) button.disabled = blocked;
   chatInput.disabled = blocked;
-  chatInput.placeholder = !assessment ? 'Hitung risiko terlebih dahulu untuk bertanya…' : available ? 'Tulis pertanyaan tentang kartu hasil Anda…' : 'Tanya jawab belum tersedia';
-  if (complete) chatInput.placeholder = 'Tanya jawab untuk kartu ini selesai.';
+  chatInput.placeholder = !assessment ? 'Hitung risiko terlebih dahulu untuk bertanya…'
+    : !available ? 'Tanya jawab belum tersedia'
+    : session.closed ? 'Sesi selesai. Tekan Sesi baru untuk bertanya lagi.'
+    : multiTurn && session.turn > 0 ? 'Tulis pertanyaan lanjutan tentang percakapan ini…'
+    : 'Tulis pertanyaan tentang kartu hasil Anda…';
   updateComposer();
 }
 
-function addMessage(message, user, fallback = false) {
+function addMessage(message, user, fallback = false, turnNumber = 1) {
   const bubble = element('div', user ? 'bubble user' : 'bubble');
-  if (user) bubble.append(element('strong', 'text-small', `Pertanyaan ${answeredQuestions + 1}`));
-  if (fallback) bubble.append(element('p', 'fallback', mode === 'demo' ? 'Jawaban simulasi berdasarkan kartu contoh.' : 'Jawaban disusun dari kartu karena model sedang tidak tersedia.'));
+  bubble.append(element('span', 'bubble-meta', user ? `Anda · Pertanyaan ${turnNumber}` : `Asisten · Giliran ${turnNumber}`));
+  if (fallback) bubble.append(element('p', 'fallback', mode === 'demo' ? 'Jawaban simulasi multi-turn berdasarkan kartu contoh.' : 'Jawaban disusun dari kartu karena model sedang tidak tersedia.'));
   bubble.append(element('p', '', message));
+  transcript.hidden = false;
+  transcript.append(bubble);
+  transcript.scrollTop = transcript.scrollHeight;
+  return bubble;
+}
+
+function addTypingBubble() {
+  const bubble = element('div', 'bubble typing', 'Menyiapkan jawaban…');
+  bubble.setAttribute('aria-hidden', 'true');
   transcript.hidden = false;
   transcript.append(bubble);
   transcript.scrollTop = transcript.scrollHeight;
@@ -314,7 +377,7 @@ function showChatError(error) {
     return navigate('hasil');
   }
   if (error.code === 'session_not_found' || error.status === 409) {
-    return showFeedback($('chat-feedback'), 'Sesi untuk pertanyaan ini berakhir. Silakan kirim ulang.');
+    return closeSession(error.code === 'turn_limit_reached' ? limit : ended);
   }
   if (error.status === 503) {
     chatUnavailable = true;
@@ -341,21 +404,30 @@ async function sendMessage(event) {
   if (chatInput.disabled || !message || message.length > 500) return;
   const tracking = new AbortController();
   chatRequest = tracking;
-  const bubble = addMessage(message, true);
+  const nextTurn = session.turn + 1;
+  const bubble = addMessage(message, true, false, nextTurn);
+  const typingBubble = addTypingBubble();
   chatInput.value = '';
-  showFeedback($('chat-feedback'), 'Menyiapkan jawaban…');
+  clearFeedback($('chat-feedback'));
   refreshChat();
 
   try {
-    const response = await api.chat(assessment.assessment_id, { session_id: null, message }, tracking.signal);
+    const response = await api.chat(assessment.assessment_id, { session_id: session.id, message }, tracking.signal);
     if (chatRequest !== tracking || tracking.signal.aborted) return;
+    typingBubble.remove();
     clearFeedback($('chat-feedback'));
     if (!response.answer?.trim()) throw new ApiError('Jawaban kosong. Silakan kirim ulang pertanyaan Anda.');
-    addMessage(response.answer, false, response.fallback);
-    answeredQuestions += 1;
-    if (answeredQuestions === questionLimit) showFeedback($('chat-feedback'), 'Tanya jawab selesai. Pilih Data baru untuk memulai penilaian berikutnya.');
+    const ttl = meta?.chat?.session_ttl_seconds;
+    if (!session.id && ttl > 0) {
+      chatTimer = setTimeout(() => closeSession(ended), ttl * 1000);
+    }
+    session.id = response.session_id;
+    session.turn = response.turn;
+    addMessage(response.answer, false, response.fallback, session.turn);
+    if (session.turn >= maxTurns()) closeSession(limit);
   } catch (error) {
     if (chatRequest !== tracking) return;
+    typingBubble.remove();
     bubble.remove();
     transcript.hidden = !transcript.childElementCount;
     chatInput.value = message;
@@ -428,9 +500,20 @@ for (const button of document.querySelectorAll('[data-new-assessment]')) {
   });
 }
 $('focus-chat').addEventListener('click', () => (chatInput.disabled ? $('chat-title') : chatInput).focus());
+$('new-session').addEventListener('click', () => {
+  clearSession();
+  refreshChat();
+  if (!chatInput.disabled) chatInput.focus();
+});
 $('stop-chat').addEventListener('click', () => chatRequest?.abort());
 $('chat-form').addEventListener('submit', sendMessage);
 chatInput.addEventListener('input', updateComposer);
+chatInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    $('chat-form').requestSubmit();
+  }
+});
 window.addEventListener('hashchange', () => showView());
 
 mountFields(schema);
