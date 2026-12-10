@@ -392,7 +392,7 @@ sequenceDiagram
 
 - The first chat request creates a `session_id`.
 - The assessment must exist and not be expired.
-- The default is one turn per assessment.
+- The API defaults to one turn per chat session. The Pi dashboard starts a fresh session for each of up to five questions on the same assessment.
 - Session TTL is 30 minutes.
 - Chat requests are serialized with a lock; `llama-server` runs with `-np 1`.
 - If the LLM is unavailable, `/chat` returns `503 chat_unavailable`; assessment still works.

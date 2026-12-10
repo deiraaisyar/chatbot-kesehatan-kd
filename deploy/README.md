@@ -202,7 +202,7 @@ Run one assessment and one chat. Confirm:
 - red-flag cards show the emergency banner;
 - chat answers contain no invented numbers;
 - the fallback notice appears if the model fails the guard;
-- with `CHAT_MULTI_TURN=0`, the UI offers one question per assessment.
+- the Pi dashboard explains that each question is independent and closes the input after five answers on the same card.
 
 ## 8. Startup after reboot
 

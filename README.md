@@ -129,7 +129,7 @@ The backend is in `app/`:
 - `guard.py` rejects answers with invented numbers, wrong levels, drugs, missing disclaimers, or unsafe red-flag handling.
 - `store.py` keeps assessments and chat sessions in memory; nothing health-related is written to disk.
 
-The deployed student is the Q4_K_M GGUF from the Hugging Face repo. It is **single-turn** in the current deployment (`CHAT_MULTI_TURN=0`), matching the KD data. Use greedy decoding (`CHAT_TEMPERATURE=0`, `CHAT_TOP_P=1`) as in the model card. Set multi-turn only after testing the fine-tuned model; the dashboard already adapts via `/v1/meta`.
+The deployed student is the Q4_K_M GGUF from the Hugging Face repo. It is **single-turn** in the current deployment (`CHAT_MULTI_TURN=0`), matching the KD data. Use greedy decoding (`CHAT_TEMPERATURE=0`, `CHAT_TOP_P=1`) as in the model card. The Pi dashboard supports up to five independent questions per assessment. Each request starts a fresh chat session with the same risk card.
 
 The GGUF is not committed (about 380 MiB). Fetch it with:
 

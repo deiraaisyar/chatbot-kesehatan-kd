@@ -95,15 +95,15 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(body["risk"], {name: "ok" for name in DISEASES})
         self.assertTrue(body["chat"]["available"])
 
-    def test_meta_requires_token_and_exposes_single_turn_default(self) -> None:
+    def test_meta_requires_token_and_exposes_multi_turn_default(self) -> None:
         self.assertEqual(self.client.get("/v1/meta").status_code, 401)
         response = self.client.get("/v1/meta", headers=HEADERS)
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertEqual(body["api_version"], "1.0")
         self.assertEqual(len(body["features"]), 12)
-        self.assertFalse(body["chat"]["multi_turn"])
-        self.assertEqual(body["chat"]["max_turns"], 1)
+        self.assertTrue(body["chat"]["multi_turn"])
+        self.assertEqual(body["chat"]["max_turns"], 5)
 
     def test_assessment_returns_the_dashboard_card(self) -> None:
         body = self._assess()
@@ -157,14 +157,13 @@ class ApiTest(unittest.TestCase):
         self.assertTrue(body["guard"]["ok"])
         self.assertEqual(len(self.chat.calls), 1)
 
-        # Single-turn is the safe default for the current student model.
         second = self.client.post(
             f"/v1/assessments/{assessment['assessment_id']}/chat",
             json={"session_id": body["session_id"], "message": "Kenapa?"},
             headers=HEADERS,
         )
-        self.assertEqual(second.status_code, 409)
-        self.assertEqual(second.json()["error"]["code"], "turn_limit_reached")
+        self.assertEqual(second.status_code, 200, second.text)
+        self.assertEqual(second.json()["turn"], 2)
 
     def test_chat_falls_back_when_guard_rejects(self) -> None:
         self.chat.answer = "Tidak bisa."

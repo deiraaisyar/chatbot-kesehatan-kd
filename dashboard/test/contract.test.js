@@ -37,9 +37,14 @@ test('demo returns its fixed missing, low, and emergency cards and supports chat
   const { assessment_id } = await api.assess(examples.low.input);
   const signal = AbortSignal.abort();
   await assert.rejects(api.chat(assessment_id, { session_id: null, message: 'Contoh' }, signal), { name: 'AbortError' });
-  const chat = await api.chat(assessment_id, { session_id: null, message: 'Contoh' });
+  let chat = await api.chat(assessment_id, { session_id: null, message: 'Tolong jelaskan hasil saya.' });
   assert.equal(chat.turn, 1);
   assert.equal(chat.fallback, true);
+  for (let turn = 2; turn <= 5; turn += 1) {
+    chat = await api.chat(assessment_id, { session_id: chat.session_id, message: `Lanjutan ${turn}` });
+    assert.equal(chat.turn, turn);
+  }
+  await assert.rejects(api.chat(assessment_id, { session_id: chat.session_id, message: 'Lanjutan 6' }), { code: 'turn_limit_reached' });
   await assert.rejects(api.assess({ ...examples.low.input, age: 36 }), { code: 'demo_input' });
 });
 

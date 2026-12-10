@@ -15,10 +15,12 @@ Buka `http://127.0.0.1:4173/` di Edge atau Chrome. Build dan server tidak memerl
 
 Mode demo terbuka dengan data contoh yang memiliki dua nilai opsional kosong. Pilih skenario **Risiko rendah**, **Data opsional kosong**, atau **Peringatan tekanan darah**, lalu tekan **Isi contoh** dan **Hitung risiko**. Untuk hasil berdasarkan nilai lain, gunakan API Raspberry Pi.
 
+Pada kartu hasil, pilih saran atau tulis hingga lima pertanyaan terpisah. Setiap jawaban simulasi berasal dari skenario contoh yang dipilih. Buat kartu baru untuk mengulang demo dari pertanyaan pertama.
+
 ## Hubungkan Raspberry Pi
 
 1. Di **Pengaturan**, pilih **Raspberry Pi**, isi alamat API lokal dan bearer token, lalu tekan **Tes koneksi**. Jika dashboard disajikan langsung oleh FastAPI di port `8000`, alamat default mengikuti origin halaman; alamat `192.168.50.2:8000` hanya fallback untuk server pengembangan.
-2. Dashboard membaca `/v1/health` dan `/v1/meta` untuk menentukan kesiapan penilaian dan tanya jawab. Kartu, peringatan, dan persentase berasal dari respons API. Chat mengirim `session_id` dan `message` melalui endpoint milik penilaian tersebut.
+2. Dashboard membaca `/v1/health` dan `/v1/meta` untuk menentukan kesiapan penilaian dan tanya jawab. Setiap kartu menyediakan hingga lima pertanyaan terpisah. Dashboard mengirim setiap pertanyaan ke endpoint kartu yang sama dengan `session_id: null`, sehingga model hanya menerima kartu dan pertanyaan saat ini.
 3. Jika dashboard berjalan pada laptop dan IP Pi berbeda, konfigurasi CORS FastAPI untuk origin persis `http://127.0.0.1:4173`. Izinkan `GET`, `POST`, dan header `Authorization`, `Content-Type`, serta `X-Client-Version`. Ekspos `Retry-After` dan `X-Request-ID` jika API menggunakannya.
 
 Untuk deploy satu origin di jaringan offline, salin isi `dist/` ke Pi dan sajikan di `/` melalui FastAPI. Daftarkan route `/v1/...` sebelum memasang direktori statis pada `/`. Buka `http://<IP-Pi>:8000/` dan gunakan alamat yang sama untuk Base URL di Pengaturan. Node.js hanya diperlukan untuk build dan server demo lokal. Pi dapat menyajikan `dist/` langsung melalui FastAPI.

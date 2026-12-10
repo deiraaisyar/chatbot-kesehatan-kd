@@ -50,8 +50,8 @@ class Settings:
     dashboard_dir: Path = field(default_factory=lambda: BASE_DIR / "dashboard" / "dist")
 
     chat_base_url: str = "http://127.0.0.1:8080"
-    chat_multi_turn: bool = False
-    chat_max_turns: int = 2
+    chat_multi_turn: bool = True
+    chat_max_turns: int = 5
     chat_max_tokens: int = 320
     chat_temperature: float = 0.0
     chat_top_p: float = 1.0
@@ -89,8 +89,8 @@ def load_settings() -> Settings:
             _env("DASHBOARD_DIR", str(BASE_DIR / "dashboard" / "dist"))
         ).resolve(),
         chat_base_url=_env("CHAT_BASE_URL", "http://127.0.0.1:8080").rstrip("/"),
-        chat_multi_turn=_env_bool("CHAT_MULTI_TURN", False),
-        chat_max_turns=_env_int("CHAT_MAX_TURNS", 2),
+        chat_multi_turn=_env_bool("CHAT_MULTI_TURN", True),
+        chat_max_turns=_env_int("CHAT_MAX_TURNS", 5),
         chat_max_tokens=_env_int("CHAT_MAX_TOKENS", 320),
         chat_temperature=_env_float("CHAT_TEMPERATURE", 0.0),
         chat_top_p=_env_float("CHAT_TOP_P", 1.0),
