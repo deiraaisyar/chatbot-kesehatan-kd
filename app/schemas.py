@@ -52,21 +52,3 @@ class ChatRequest(BaseModel):
         if not value:
             raise ValueError("Pertanyaan tidak boleh kosong.")
         return value
-
-
-class AssessmentResponse(BaseModel):
-    assessment_id: str
-    created_at: str
-    expires_at: str
-    probabilities: dict[str, float]
-    card: dict
-    versions: dict[str, str | None]
-
-
-class ChatResponse(BaseModel):
-    session_id: str
-    answer: str
-    turn: int
-    guard: dict
-    fallback: bool
-    model_version: str
