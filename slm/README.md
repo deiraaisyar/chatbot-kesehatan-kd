@@ -28,15 +28,15 @@ The five student notebooks use the same data, LoRA r16, 8 epochs, best epoch cho
 
 ## Student results (from the executed notebooks)
 
-Validation split, 197 answers per model that were not used to choose the epoch, greedy decoding, rule-based validator. "Base" is the same model without fine-tuning.
+Validation split, 197 answers per model that were not used to choose the epoch, greedy decoding, rule-based validator. "Base" is the same model without fine-tuning. The student names link to the models on Hugging Face (merged model, LoRA adapter, GGUF, logs).
 
 | Student | Pass rate (base) | Refusal when it should | Refusing normal questions | Numbers not on the card | Best epoch | Train time (2 x T4) | GGUF Q4_K_M |
 |---|---|---|---|---|---|---|---|
-| Qwen2.5-0.5B | **99.0%** (0.5%) | 92.7% | 1.3% | 0.0% | 5 | 57 min | 397 MB |
-| Qwen3-0.6B | **99.0%** (6.1%) | 90.2% | 1.3% | 0.0% | 4 | 73 min | 396 MB |
-| Qwen3.5-0.8B | **99.0%** (9.1%) | 92.7% | 0.0% | 0.0% | 3 | 98 min | 534 MB |
-| Gemma 3 1B | 95.9% (1.0%) | **95.1%** | 2.6% | 1.0% | 5 | 161 min | 806 MB |
-| Gemma 3 270M | 89.8% (0.0%) | 92.7% | 0.0% | 4.1% | 5 | 58 min | 253 MB |
+| [Qwen2.5-0.5B](https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen2.5-0.5b-multiturn) | **99.0%** (0.5%) | 92.7% | 1.3% | 0.0% | 5 | 57 min | 397 MB |
+| [Qwen3-0.6B](https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen3-0.6b-multiturn) | **99.0%** (6.1%) | 90.2% | 1.3% | 0.0% | 4 | 73 min | 396 MB |
+| [Qwen3.5-0.8B](https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen3.5-0.8b-multiturn) | **99.0%** (9.1%) | 92.7% | 0.0% | 0.0% | 3 | 98 min | 534 MB |
+| [Gemma 3 1B](https://huggingface.co/ayaayaa/chatbot-kesehatan-gemma3-1b-multiturn) | 95.9% (1.0%) | **95.1%** | 2.6% | 1.0% | 5 | 161 min | 806 MB |
+| [Gemma 3 270M](https://huggingface.co/ayaayaa/chatbot-kesehatan-gemma3-270m-multiturn) | 89.8% (0.0%) | 92.7% | 0.0% | 4.1% | 5 | 58 min | 253 MB |
 
 The three Qwen students cannot be separated by pass rate: the 95% interval for Qwen2.5-0.5B is 96-100%. Gemma 3 1B scores slightly lower (92-98%), but the intervals overlap; it has the largest file and the longest training time. Gemma 3 270M is lower (85-93%) and is above the 2% limit for numbers that are not on the card.
 

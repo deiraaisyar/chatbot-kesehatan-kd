@@ -11,7 +11,29 @@ Dashboard (form + card + chat) -> FastAPI on the Pi -> Part 1: 3 CatBoost ONNX m
                                                     -> Part 2: llama.cpp student      -> guarded answer
 ```
 
-The language model never computes or invents numbers. It only reads the card.
+The language model does not compute the risk. It only explains the card, and `app/guard.py` rejects answers with numbers that are not on the card.
+
+**Contents:** [Models and results](#models-and-results) | [Repository structure](#repository-structure) | [How to run](#how-to-run) | [Dashboard and API](#dashboard-and-raspberry-pi-api) | [Chat model used by the app](#chat-model-used-by-the-app) | [Team](#team)
+
+## Models and results
+
+**Part 1, risk models.** Three CatBoost models, stored in this repository in [`risk_model/models/`](risk_model/models/) as ONNX (about 0.7 MB each). ROC-AUC on the held-out test set (1,114 people): hypertension 0.837, diabetes 0.831, high cholesterol 0.754. Details: [`risk_model/README.md`](risk_model/README.md).
+
+**Part 2, chat models.** Five students were fine-tuned on the same data from the same teacher (Qwen3-14B-AWQ). They are too large for this repository, so they are on Hugging Face:
+
+| Student | Pass rate | Model page | GGUF Q4_K_M download | License |
+|---|---|---|---|---|
+| Qwen2.5-0.5B | 99.0% | [ayaayaa/chatbot-kesehatan-qwen2.5-0.5b-multiturn](https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen2.5-0.5b-multiturn) | [397 MB](https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen2.5-0.5b-multiturn/resolve/main/gguf/qwen2.5-0.5b-q4_k_m.gguf) | Apache 2.0 |
+| Qwen3-0.6B | 99.0% | [ayaayaa/chatbot-kesehatan-qwen3-0.6b-multiturn](https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen3-0.6b-multiturn) | [396 MB](https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen3-0.6b-multiturn/resolve/main/gguf/qwen3-0.6b-q4_k_m.gguf) | Apache 2.0 |
+| Qwen3.5-0.8B | 99.0% | [ayaayaa/chatbot-kesehatan-qwen3.5-0.8b-multiturn](https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen3.5-0.8b-multiturn) | [534 MB](https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen3.5-0.8b-multiturn/resolve/main/gguf/qwen3.5-0.8b-q4_k_m.gguf) | Apache 2.0 |
+| Gemma 3 1B | 95.9% | [ayaayaa/chatbot-kesehatan-gemma3-1b-multiturn](https://huggingface.co/ayaayaa/chatbot-kesehatan-gemma3-1b-multiturn) | [806 MB](https://huggingface.co/ayaayaa/chatbot-kesehatan-gemma3-1b-multiturn/resolve/main/gguf/gemma3-1b-q4_k_m.gguf) | Gemma Terms of Use |
+| Gemma 3 270M | 89.8% | [ayaayaa/chatbot-kesehatan-gemma3-270m-multiturn](https://huggingface.co/ayaayaa/chatbot-kesehatan-gemma3-270m-multiturn) | [253 MB](https://huggingface.co/ayaayaa/chatbot-kesehatan-gemma3-270m-multiturn/resolve/main/gguf/gemma3-270m-q4_k_m.gguf) | Gemma Terms of Use |
+
+Pass rate is the share of 197 validation answers that pass the rule-based validator (format and safety rules, not medical correctness). Without fine-tuning the same models pass 0-9%. The full table is in [`slm/README.md`](slm/README.md).
+
+Each model page contains the merged model, the LoRA adapter (`adapter/`), the GGUF for `llama.cpp` (`gguf/`) and the training and evaluation logs (`results/`).
+
+**Status:** the final student has not been chosen yet. The app still runs an earlier interim 0.5B student (see [Chat model used by the app](#chat-model-used-by-the-app)); the five students above have not been tested inside the app or on the Raspberry Pi yet.
 
 ## Repository structure
 
@@ -31,11 +53,19 @@ The language model never computes or invents numbers. It only reads the card.
 
 1. **Part 1, risk model** (laptop, CPU): see [`risk_model/README.md`](risk_model/README.md). Output: `risk_model/models/` and `risk_model/cards/`.
 2. **Part 2, distillation and students** (Kaggle, GPU T4 x2): see [`slm/README.md`](slm/README.md). Input: `risk_model/cards/cards_train.json`. Output: training data, results and a GGUF per student.
-3. **API + dashboard** (local development): install `requirements.txt`, put the student GGUF in `slm/models/`, then run:
+3. **API + dashboard** (local development). Install the requirements with `pip install -r requirements.txt`, then start the API from the repository root.
+
+   Windows:
    ```powershell
    .\scripts\dev.ps1
    ```
-   Open `http://127.0.0.1:8000/` for the dashboard served by FastAPI. For dashboard HMR, run `cd dashboard; npm.cmd start` and open `http://127.0.0.1:4173/`.
+   Linux or macOS:
+   ```bash
+   HEALTH_API_TOKEN=dev-token CHAT_MULTI_TURN=0 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+   ```
+   Open `http://127.0.0.1:8000/` and enter the token `dev-token` on the Settings page (Pengaturan). The form and the result card work without a chat model. For the chat, also run `llama-server` with a GGUF on port 8080 (see [Chat model used by the app](#chat-model-used-by-the-app)).
+
+   For dashboard HMR, run `cd dashboard; npm.cmd start` and open `http://127.0.0.1:4173/`.
 4. **Raspberry Pi deployment**: follow [`deploy/README.md`](deploy/README.md).
 
 Tests:
@@ -66,9 +96,11 @@ The backend is in `app/`:
 - `guard.py` rejects answers with invented numbers, wrong levels, drugs, missing disclaimers, or unsafe red-flag handling.
 - `store.py` keeps assessments and chat sessions in memory; nothing health-related is written to disk.
 
-The chat model is a Q4_K_M GGUF served by `llama-server` from [`slm/models/`](slm/models/). Use greedy decoding (`CHAT_TEMPERATURE=0`, `CHAT_TOP_P=1`) as in the model card. The dashboard allows up to five questions per assessment in one chat session. With `CHAT_MULTI_TURN=1` (the default, for the multi-turn students) the model also sees the last two exchanges; with `0` each question is answered from the card alone, which is what the single-turn interim 0.5B student needs.
+### Chat model used by the app
 
-The GGUF is not committed. `scripts/fetch_chat_model.ps1` downloads the interim 0.5B student into `slm/models/` (it will be replaced by the best student from [`slm/`](slm/)):
+The chat model is a Q4_K_M GGUF served by `llama-server` from [`slm/models/`](slm/models/). Use greedy decoding (`CHAT_TEMPERATURE=0`, `CHAT_TOP_P=1`) as in the model card. The dashboard allows up to five questions per assessment in one chat session. With `CHAT_MULTI_TURN=1` (the API default, for the five multi-turn students above) the model also sees the last two exchanges; with `0` each question is answered from the card alone, which is what the single-turn interim 0.5B student needs (`scripts/dev.ps1` sets `0`).
+
+The GGUF is not committed. `scripts/fetch_chat_model.ps1` downloads the interim 0.5B student into `slm/models/` (it will be replaced by one of the five students in [Models and results](#models-and-results)):
 
 ```powershell
 .\scripts\fetch_chat_model.ps1
