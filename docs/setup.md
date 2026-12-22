@@ -248,6 +248,20 @@ journalctl -u health-api -f
 
 ## 8. After a code update
 
+> **One-time migration (Pi deployed before the `risk_model/` + `slm/` layout).** Before the first `git pull` that brings the new layout, keep the Pi working with:
+>
+> ```bash
+> sudo sed -i -e 's#^RISK_MODEL_DIR=.*#RISK_MODEL_DIR=/opt/health/risk_model/models#' \
+>   -e 's#^META_PATH=.*#META_PATH=/opt/health/risk_model/models/meta.json#' \
+>   -e 's#^RISK_LEVELS_PATH=.*#RISK_LEVELS_PATH=/opt/health/risk_model/models/risk_levels.json#' /etc/health/api.env
+> cd /opt/health && sudo -u health git pull --ff-only
+> sudo -u health mkdir -p /opt/health/slm/models
+> sudo -u health mv /opt/health/models/chat/*.gguf /opt/health/slm/models/
+> sudo cp /opt/health/deploy/llama.service /etc/systemd/system/llama.service
+> sudo systemctl daemon-reload && sudo systemctl restart llama health-api
+> sudo /opt/health/scripts/status_pi.sh
+> ```
+
 On the laptop, commit and push first.
 
 On the Pi:

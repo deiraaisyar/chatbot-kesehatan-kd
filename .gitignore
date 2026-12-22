@@ -13,3 +13,5 @@ dashboard/.asset-work/
 bin/
 llama.cpp/
 venv/
+# GGUF location of the older layout (kept untracked on migrated Pis)
+models/chat/

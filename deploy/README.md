@@ -12,6 +12,10 @@ sudo chown -R health:health /opt/health
 # copy the repository contents into /opt/health
 ```
 
+Updating a Pi that was deployed with the older `models/` + `data/final/` layout: follow the one-time migration in [`../docs/setup.md`](../docs/setup.md) (section 8) before pulling.
+
+Updating a Pi that was deployed with the older `models/` + `data/final/` layout: do the one-time migration in [`../docs/setup.md`](../docs/setup.md), section 8, before pulling.
+
 The expected layout:
 
 ```text
