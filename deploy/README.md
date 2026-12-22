@@ -83,8 +83,8 @@ sudo chmod 750 /etc/health
 sudo chmod 600 /etc/health/api.env
 ```
 
-`CHAT_MULTI_TURN=0` is intentional: the current student was trained on
-single-turn data. Enable multi-turn only after testing the fine-tuned model.
+`api.env.example` sets `CHAT_MULTI_TURN=1` for the multi-turn trained students
+in [`slm/`](../slm/). Set it to `0` only for the old single-turn 0.5B student.
 
 ## 5. systemd
 

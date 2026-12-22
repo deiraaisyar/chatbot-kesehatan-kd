@@ -64,7 +64,7 @@ The backend is in `app/`:
 - `guard.py` rejects answers with invented numbers, wrong levels, drugs, missing disclaimers, or unsafe red-flag handling.
 - `store.py` keeps assessments and chat sessions in memory; nothing health-related is written to disk.
 
-The chat model is a Q4_K_M GGUF served by `llama-server` from [`slm/models/`](slm/models/). Use greedy decoding (`CHAT_TEMPERATURE=0`, `CHAT_TOP_P=1`) as in the model card. The Pi dashboard supports up to five independent questions per assessment. Each request starts a fresh chat session with the same risk card.
+The chat model is a Q4_K_M GGUF served by `llama-server` from [`slm/models/`](slm/models/). Use greedy decoding (`CHAT_TEMPERATURE=0`, `CHAT_TOP_P=1`) as in the model card. The dashboard allows up to five questions per assessment in one chat session. With `CHAT_MULTI_TURN=1` (the default, for the multi-turn students) the model also sees the last two exchanges; with `0` each question is answered from the card alone, which is what the single-turn interim 0.5B student needs.
 
 The GGUF is not committed. `scripts/fetch_chat_model.ps1` downloads the interim 0.5B student into `slm/models/` (it will be replaced by the best student from [`slm/`](slm/)):
 
