@@ -9,7 +9,7 @@ from app.prompt import SYS_STUDENT, card_text, user_msg
 
 ROOT = Path(__file__).resolve().parent.parent
 CARDS = json.loads(
-    (ROOT / "data" / "final" / "cards_sample.json").read_text(encoding="utf-8")
+    (ROOT / "risk_model" / "cards" / "cards_sample.json").read_text(encoding="utf-8")
 )
 
 

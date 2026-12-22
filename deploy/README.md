@@ -17,9 +17,8 @@ The expected layout:
 ```text
 /opt/health/app/
 /opt/health/dashboard/dist/
-/opt/health/data/final/
-/opt/health/models/*.onnx
-/opt/health/models/chat/0.5B-q4_k_m.gguf
+/opt/health/risk_model/models/   (*.onnx, meta.json, risk_levels.json)
+/opt/health/slm/models/0.5B-q4_k_m.gguf
 /opt/health/venv/
 /opt/health/bin/llama-server
 ```
@@ -38,15 +37,15 @@ Download on a laptop, then copy the verified GGUF to the Pi:
 
 ```powershell
 .\scripts\fetch_chat_model.ps1
-scp .\models\chat\0.5B-q4_k_m.gguf health@<pi-ip>:/tmp/
+scp .\slm\models\0.5B-q4_k_m.gguf health@<pi-ip>:/tmp/
 ```
 
 On the Pi:
 
 ```bash
-sudo mv /tmp/0.5B-q4_k_m.gguf /opt/health/models/chat/
-sudo chown health:health /opt/health/models/chat/0.5B-q4_k_m.gguf
-sha256sum /opt/health/models/chat/0.5B-q4_k_m.gguf
+sudo mv /tmp/0.5B-q4_k_m.gguf /opt/health/slm/models/
+sudo chown health:health /opt/health/slm/models/0.5B-q4_k_m.gguf
+sha256sum /opt/health/slm/models/0.5B-q4_k_m.gguf
 ```
 
 Expected Hugging Face LFS SHA-256 (not the HTTP ETag):
@@ -207,7 +206,7 @@ Run one assessment and one chat. Confirm:
 ## 8. Startup after reboot
 
 After the first deployment, the normal workflow is documented in
-[`../STARTUP.md`](../STARTUP.md). In short:
+[`../docs/setup.md`](../docs/setup.md). In short:
 
 ```bash
 systemctl is-active health-api llama
@@ -220,7 +219,7 @@ served at `http://<pi-ip>:8000/`. The bearer token remains in
 `/etc/health/api.env`.
 
 For service restarts, code/model updates, network changes, and troubleshooting,
-use `STARTUP.md`.
+use `docs/setup.md`.
 
 ## 9. Useful checks
 

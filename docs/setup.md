@@ -17,9 +17,8 @@ Expected layout on the Pi:
 /opt/health/
   app/                         FastAPI backend
   dashboard/dist/              dashboard served at /
-  data/final/                  meta.json, risk_levels.json
-  models/*.onnx                three risk models
-  models/chat/0.5B-q4_k_m.gguf student chatbot model
+  risk_model/models/           three risk models (*.onnx), meta.json, risk_levels.json
+  slm/models/0.5B-q4_k_m.gguf  student chatbot model
   venv/                        Python environment
   bin/llama-server             llama.cpp server + shared libraries
   deploy/                      service units and deployment docs
@@ -287,9 +286,9 @@ Check that `requirements.txt` was applied to the same venv used by the service.
 Copy the new GGUF to the Pi, verify it, and update the version label:
 
 ```bash
-sudo mv /tmp/new-model.gguf /opt/health/models/chat/
-sudo chown health:health /opt/health/models/chat/new-model.gguf
-sha256sum /opt/health/models/chat/new-model.gguf
+sudo mv /tmp/new-model.gguf /opt/health/slm/models/
+sudo chown health:health /opt/health/slm/models/new-model.gguf
+sha256sum /opt/health/slm/models/new-model.gguf
 ```
 
 Update `ExecStart` in `/etc/systemd/system/llama.service` to the new filename,
@@ -307,7 +306,7 @@ Check `/v1/health` and `/v1/meta` to confirm the new version.
 
 ```bash
 journalctl -u llama -n 100 --no-pager
-ls -l /opt/health/models/chat/
+ls -l /opt/health/slm/models/
 ls -l /opt/health/bin/llama-server
 LD_LIBRARY_PATH=/opt/health/bin /opt/health/bin/llama-server --version
 ```
@@ -358,7 +357,7 @@ or phone hotspot.
 | Symptom | Likely cause | Action |
 |---|---|---|
 | Dashboard unreachable | Wrong IP, Wi-Fi down, UFW | Ping Pi; check `nmcli`, `ufw status` |
-| `health` is `down` | ONNX model missing or failed | Check `journalctl -u health-api`; verify `/opt/health/models/*.onnx` |
+| `health` is `down` | ONNX model missing or failed | Check `journalctl -u health-api`; verify `/opt/health/risk_model/models/*.onnx` |
 | Chat unavailable | `llama` failed or model missing | Check `journalctl -u llama`; verify GGUF path |
 | Chat very slow | Pi 4 CPU / long answer | Lower `CHAT_MAX_TOKENS`; keep one turn; benchmark |
 | 401 | Missing/wrong token | Enter token from `/etc/health/api.env` |

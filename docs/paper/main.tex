@@ -1,0 +1,43 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\renewcommand\UrlFont{\color{blue}\rmfamily}
+\input{colors}
+% Writing guide shown in the PDF: what each part must contain. Delete the \guide{...} line once the part is written.
+\newcommand{\guide}[1]{\par\noindent{\small\color{palInkSoft}\itshape [Talking about: #1]}\par}
+
+\begin{document}
+
+\title{An Offline Health-Risk Chatbot on Raspberry Pi~4 Using CatBoost and Distilled Small Language Models}
+\titlerunning{Offline Health-Risk Chatbot on Raspberry Pi~4}
+
+\author{Deira Aisya Refani \and Satya Wira Pramudita \and Widad Muhammad Rafi \and
+Naila Salma Yusroini \and Yusuf Imantaka Bastari \and Marvel Maliq Prabawa}
+\authorrunning{D. A. Refani et al.}
+\institute{Department of Computer Science and Electronics, Universitas Gadjah Mada, Yogyakarta, Indonesia}
+
+\maketitle
+
+\input{sections/00-abstract}
+\input{sections/01-introduction}
+\input{sections/02-related-work}
+\input{sections/03-system-overview}
+\input{sections/04-risk-models}
+\input{sections/05-result-card}
+\input{sections/06-distillation}
+\input{sections/07-evaluation}
+\input{sections/08-deployment}
+\input{sections/09-discussion}
+\input{sections/10-conclusion}
+
+% Aktifkan dua baris ini setelah ada \cite di teks
+% \bibliographystyle{splncs04}
+% \bibliography{references}
+\end{document}

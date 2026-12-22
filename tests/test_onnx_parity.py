@@ -17,12 +17,12 @@ ROOT = Path(__file__).resolve().parent.parent
 )
 class OnnxParityTest(unittest.TestCase):
     def test_final_models_match_teacher_test_predictions(self) -> None:
-        meta = json.loads((ROOT / "data" / "final" / "meta.json").read_text(encoding="utf-8"))
-        registry = RiskRegistry(ROOT / "models", meta["features"])
+        meta = json.loads((ROOT / "risk_model" / "models" / "meta.json").read_text(encoding="utf-8"))
+        registry = RiskRegistry(ROOT / "risk_model" / "models", meta["features"])
         self.assertTrue(registry.ready(), registry.error)
         registry.warmup()
 
-        with (ROOT / "data" / "final" / "test.csv").open(encoding="utf-8", newline="") as handle:
+        with (ROOT / "risk_model" / "data" / "test.csv").open(encoding="utf-8", newline="") as handle:
             row = next(csv.DictReader(handle))
         values = {
             name: (None if row[name] == "" else float(row[name]))
@@ -32,7 +32,7 @@ class OnnxParityTest(unittest.TestCase):
             if values[name] is not None:
                 values[name] = int(values[name])
 
-        with (ROOT / "data" / "final" / "teacher_test.csv").open(
+        with (ROOT / "risk_model" / "data" / "teacher_test.csv").open(
             encoding="utf-8", newline=""
         ) as handle:
             expected_row = next(csv.DictReader(handle))

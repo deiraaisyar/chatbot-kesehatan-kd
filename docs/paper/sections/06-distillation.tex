@@ -1,0 +1,23 @@
+\section{Knowledge Distillation and Fine-Tuning}
+\label{sec:distillation}
+
+\subsection{Card Selection}
+\guide{1.500 dari 5.197 kartu, bobot 1/sqrt(jumlah pola), plus kartu peringatan.}
+
+\subsection{Question Templates}
+\guide{2 pertanyaan per kartu dari 15 jenis, termasuk yang harus ditolak.}
+
+\subsection{Teacher Answer Generation}
+\guide{Qwen2.5-14B: aturan, contoh, petunjuk rahasia per jenis.}
+
+\subsection{Answer Validator}
+\guide{13 aturan kode (angka, tingkat risiko, obat, disclaimer, dst.).}
+
+\subsection{Multi-Turn Data Construction}
+\guide{1.200 percakapan 2--3 giliran, termasuk bujukan setelah penolakan.}
+
+\subsection{Student Fine-Tuning}
+\guide{LoRA pada Qwen2.5-0.5B/1.5B, loss hanya di giliran asisten.}
+
+\subsection{Quantization}
+\guide{GGUF Q4\_K\_M untuk llama.cpp.}

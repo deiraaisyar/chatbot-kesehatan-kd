@@ -3,7 +3,7 @@
 This document describes the deployed inference system: the dashboard, the FastAPI service on the Raspberry Pi, the three tabular risk models, the rule engine, the Indonesian chatbot model, and the network path between them.
 
 It covers the **deployment and inference architecture**, not the offline training notebooks.
-For power-on, restart, and troubleshooting procedures, see [`STARTUP.md`](STARTUP.md).
+For power-on, restart, and troubleshooting procedures, see [`setup.md`](setup.md).
 
 ---
 
@@ -171,9 +171,9 @@ The three risk models are trained offline with CatBoost and exported to ONNX.
 
 | Artifact | Target | Runtime on Pi | Size |
 |---|---|---|---|
-| `models/hipertensi.onnx` | Hypertension | ONNX Runtime | ~677 KiB |
-| `models/diabetes.onnx` | Diabetes | ONNX Runtime | ~677 KiB |
-| `models/kolesterol_tinggi.onnx` | High cholesterol | ONNX Runtime | ~675 KiB |
+| `risk_model/models/hipertensi.onnx` | Hypertension | ONNX Runtime | ~677 KiB |
+| `risk_model/models/diabetes.onnx` | Diabetes | ONNX Runtime | ~677 KiB |
+| `risk_model/models/kolesterol_tinggi.onnx` | High cholesterol | ONNX Runtime | ~675 KiB |
 
 ### Input contract
 
@@ -181,7 +181,7 @@ The three risk models are trained offline with CatBoost and exported to ONNX.
 features: float32[1, 12]
 ```
 
-The order comes from `data/final/meta.json`:
+The order comes from `risk_model/models/meta.json`:
 
 ```text
 age, male, bmi, sbp, dbp, smoker, waist, hdl,
@@ -241,7 +241,7 @@ https://huggingface.co/naiiaiai/chatbot-kesehatan-qwen2.5-0.5b
 Only the GGUF is deployed to the Pi:
 
 ```text
-models/chat/0.5B-q4_k_m.gguf
+slm/models/0.5B-q4_k_m.gguf
 size: 397,807,648 bytes
 SHA-256: 83df64b1ba663c26900df5a102ba511bd5e546bba2f5ee2d224c7bd74095c141
 ```
@@ -250,7 +250,7 @@ SHA-256: 83df64b1ba663c26900df5a102ba511bd5e546bba2f5ee2d224c7bd74095c141
 
 ```bash
 /opt/health/bin/llama-server \
-  -m /opt/health/models/chat/0.5B-q4_k_m.gguf \
+  -m /opt/health/slm/models/0.5B-q4_k_m.gguf \
   -c 4096 \
   -t 4 \
   -np 1 \
@@ -485,17 +485,14 @@ The token is kept in memory, not written to `localStorage`.
   dashboard/
     src/
     dist/                      served at /
-  data/final/
-    meta.json
-    risk_levels.json
-    cards_sample.json
-    ...
-  models/
+  risk_model/models/
     hipertensi.onnx
     diabetes.onnx
     kolesterol_tinggi.onnx
-    chat/
-      0.5B-q4_k_m.gguf
+    meta.json
+    risk_levels.json
+  slm/models/
+    0.5B-q4_k_m.gguf
   deploy/
     health-api.service
     llama.service
@@ -528,9 +525,9 @@ Important values in `/etc/health/api.env`:
 
 ```env
 HEALTH_API_TOKEN=<secret>
-RISK_MODEL_DIR=/opt/health/models
-META_PATH=/opt/health/data/final/meta.json
-RISK_LEVELS_PATH=/opt/health/data/final/risk_levels.json
+RISK_MODEL_DIR=/opt/health/risk_model/models
+META_PATH=/opt/health/risk_model/models/meta.json
+RISK_LEVELS_PATH=/opt/health/risk_model/models/risk_levels.json
 DASHBOARD_DIR=/opt/health/dashboard/dist
 CHAT_BASE_URL=http://127.0.0.1:8080
 CHAT_MODEL_VERSION=chatbot-kesehatan-qwen2.5-0.5b-q4km
@@ -688,8 +685,8 @@ The hook does not solve captive portals, WPA-Enterprise, or client isolation. Us
 | `app/chat.py` | llama.cpp HTTP client |
 | `app/store.py` | In-memory assessments and sessions |
 | `dashboard/dist/` | Dashboard served by FastAPI |
-| `models/*.onnx` | Three risk models |
-| `models/chat/*.gguf` | Student chatbot model (not committed) |
+| `risk_model/models/*.onnx` | Three risk models |
+| `slm/models/*.gguf` | Student chatbot model (not committed) |
 | `deploy/*.service` | systemd units |
 | `deploy/90-ufw-lan` | Network-change firewall hook |
 | `deploy/README.md` | Pi deployment guide |

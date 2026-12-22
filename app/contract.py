@@ -1,7 +1,7 @@
 """Shared API/card contract for the dashboard and the Pi backend.
 
 Keep this file aligned with the dashboard in ``dashboard/src`` and with the
-result-card format produced by ``capstone_classifier.ipynb`` section 9.
+result-card format produced by ``risk_model/notebooks/01_risk_classifier.ipynb`` section 9.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 API_VERSION = "1.0"
 
 # Order matters: this is the feature order expected by the three CatBoost ONNX
-# models. ``data/final/meta.json`` is the source of truth at runtime; this is a
+# models. ``risk_model/models/meta.json`` is the source of truth at runtime; this is a
 # fallback/validation copy.
 FEATURES = [
     "age",
