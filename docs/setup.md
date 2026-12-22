@@ -5,7 +5,7 @@ It explains how to power it on, verify the services, open the dashboard, restart
 components, update the deployment, and recover from common failures.
 
 For the architecture, see [`architecture.md`](architecture.md).
-For the first installation, see [`deploy/README.md`](deploy/README.md).
+For the first installation, see [`deploy/README.md`](../deploy/README.md).
 
 ---
 
@@ -443,5 +443,5 @@ Expected final state:
 ## 14. Related documents
 
 - [`architecture.md`](architecture.md) — system, model, deployment, and network architecture
-- [`deploy/README.md`](deploy/README.md) — first-time Pi deployment
-- [`README.md`](README.md) — project overview, classifier results, and development instructions
+- [`deploy/README.md`](../deploy/README.md) — first-time Pi deployment
+- [`README.md`](../README.md) — project overview, classifier results, and development instructions
