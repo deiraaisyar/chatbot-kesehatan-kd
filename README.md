@@ -2,6 +2,8 @@
 
 Capstone project, Department of Computer Science and Electronics, Universitas Gadjah Mada.
 
+Supervised by Yunita Sari, Ph.D
+
 A user types 12 health values. **Part 1** (CatBoost) estimates the risk of hypertension, diabetes and high cholesterol, and a rule engine turns the numbers into a result card. **Part 2** (a small language model distilled from a larger teacher) explains the card in Indonesian. Everything runs offline on a Raspberry Pi 4.
 
 ```
