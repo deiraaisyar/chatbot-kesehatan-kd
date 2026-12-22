@@ -18,7 +18,7 @@ def _number(value: str, *, integer: bool = False):
 
 def _load_train() -> dict[int, dict]:
     rows = {}
-    with (ROOT / "data" / "final" / "train.csv").open(encoding="utf-8", newline="") as handle:
+    with (ROOT / "risk_model" / "data" / "train.csv").open(encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
             rows[int(row["SEQN"])] = {
                 "age": _number(row["age"], integer=True),
@@ -40,9 +40,9 @@ def _load_train() -> dict[int, dict]:
 class CardParityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        card.configure(ROOT / "data" / "final" / "risk_levels.json")
+        card.configure(ROOT / "risk_model" / "models" / "risk_levels.json")
         cls.samples = json.loads(
-            (ROOT / "data" / "final" / "cards_sample.json").read_text(encoding="utf-8")
+            (ROOT / "risk_model" / "cards" / "cards_sample.json").read_text(encoding="utf-8")
         )
         cls.train = _load_train()
 

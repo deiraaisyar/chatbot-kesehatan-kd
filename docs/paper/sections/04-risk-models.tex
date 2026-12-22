@@ -1,0 +1,17 @@
+\section{Risk Classification Models}
+\label{sec:risk}
+
+\subsection{Dataset}
+\guide{NHANES 2017--Maret 2020.}
+
+\subsection{Cohort Selection and Labels}
+\guide{15.560 -> 9.693 -> 7.425; definisi label tiga penyakit.}
+
+\subsection{Features and Preprocessing}
+\guide{12 fitur, nilai kosong, split 5.197/1.114/1.114.}
+
+\subsection{CatBoost Training}
+\guide{3 model biner (500 iterasi, depth 4); ekspor ONNX ~0,7 MB sebagai paragraf penutup.}
+
+\subsection{Results}
+\guide{AUC test 0,837/0,831/0,754, kalibrasi, feature importance.}

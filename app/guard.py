@@ -1,6 +1,6 @@
 """Runtime safety/consistency checks for generated answers.
 
-Adapted from the automatic validator in ``capstone_kd.ipynb`` section 6. At
+Adapted from the automatic validator in ``slm/notebooks/01_kd_data_qwen3.ipynb`` (validator section). At
 runtime the question type is not known, so refusal/card-reference checks are
 only applied when a type is supplied. The safety checks always apply.
 """

@@ -44,9 +44,9 @@ class Settings:
     risk_model_version: str = "catboost-2026.11"
     chat_model_version: str = "chatbot-kesehatan-qwen2.5-0.5b-q4km"
 
-    model_dir: Path = field(default_factory=lambda: BASE_DIR / "models")
-    meta_path: Path = field(default_factory=lambda: BASE_DIR / "data" / "final" / "meta.json")
-    risk_levels_path: Path = field(default_factory=lambda: BASE_DIR / "data" / "final" / "risk_levels.json")
+    model_dir: Path = field(default_factory=lambda: BASE_DIR / "risk_model" / "models")
+    meta_path: Path = field(default_factory=lambda: BASE_DIR / "risk_model" / "models" / "meta.json")
+    risk_levels_path: Path = field(default_factory=lambda: BASE_DIR / "risk_model" / "models" / "risk_levels.json")
     dashboard_dir: Path = field(default_factory=lambda: BASE_DIR / "dashboard" / "dist")
 
     chat_base_url: str = "http://127.0.0.1:8080"
@@ -78,12 +78,12 @@ def load_settings() -> Settings:
         chat_model_version=_env(
             "CHAT_MODEL_VERSION", "chatbot-kesehatan-qwen2.5-0.5b-q4km"
         ),
-        model_dir=Path(_env("RISK_MODEL_DIR", str(BASE_DIR / "models"))).resolve(),
+        model_dir=Path(_env("RISK_MODEL_DIR", str(BASE_DIR / "risk_model" / "models"))).resolve(),
         meta_path=Path(
-            _env("META_PATH", str(BASE_DIR / "data" / "final" / "meta.json"))
+            _env("META_PATH", str(BASE_DIR / "risk_model" / "models" / "meta.json"))
         ).resolve(),
         risk_levels_path=Path(
-            _env("RISK_LEVELS_PATH", str(BASE_DIR / "data" / "final" / "risk_levels.json"))
+            _env("RISK_LEVELS_PATH", str(BASE_DIR / "risk_model" / "models" / "risk_levels.json"))
         ).resolve(),
         dashboard_dir=Path(
             _env("DASHBOARD_DIR", str(BASE_DIR / "dashboard" / "dist"))

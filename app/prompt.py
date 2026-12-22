@@ -1,6 +1,6 @@
 """Student prompt and card rendering.
 
-These strings must match ``capstone_kd.ipynb`` exactly. The fine-tuned model
+These strings must match ``slm/notebooks/01_kd_data_qwen3.ipynb`` exactly. The fine-tuned model
 was trained on this format; changing punctuation or labels silently degrades
 its output.
 """

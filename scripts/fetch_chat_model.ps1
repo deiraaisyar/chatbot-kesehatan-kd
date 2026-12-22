@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 if (-not $Destination) {
-    $Destination = Join-Path $repo "models\chat\0.5B-q4_k_m.gguf"
+    $Destination = Join-Path $repo "slm\models\0.5B-q4_k_m.gguf"
 }
 $Destination = [IO.Path]::GetFullPath($Destination)
 $url = "https://huggingface.co/naiiaiai/chatbot-kesehatan-qwen2.5-0.5b/resolve/main/gguf/0.5B-q4_k_m.gguf?download=true"

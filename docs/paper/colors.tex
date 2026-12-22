@@ -1,0 +1,43 @@
+% Paper color palette. One color = one meaning, in charts and diagrams alike.
+% Validated for color-vision deficiency; see figures/palette.py for the same values.
+% Always pair color with a label, marker or line style (print is often grayscale).
+
+% Text and neutrals
+\definecolor{palInk}{HTML}{1B1F24}
+\definecolor{palInkSoft}{HTML}{5A626E}
+\definecolor{palGrid}{HTML}{E3E6EA}
+\definecolor{palBaseline}{HTML}{8A8F98}   % base model / before fine-tuning
+
+% Diseases (data series)
+\definecolor{palHypertension}{HTML}{257DE0}
+\definecolor{palDiabetes}{HTML}{F47230}
+\definecolor{palCholesterol}{HTML}{00B894}
+
+% Models (data series)
+\definecolor{palStudentSmall}{HTML}{EE7FAC}   % Qwen2.5-0.5B
+\definecolor{palStudentLarge}{HTML}{6A4CE2}   % Qwen2.5-1.5B
+\definecolor{palTeacher}{HTML}{F2A600}        % Qwen2.5-14B
+
+% Status (reserved: risk level, pass/fail). Never use as a normal series.
+\definecolor{palLow}{HTML}{0AAC23}
+\definecolor{palModerate}{HTML}{FBB315}
+\definecolor{palHigh}{HTML}{DC3C3D}
+
+% Sequential (magnitude) and diverging (change) scales
+\definecolor{palSeq1}{HTML}{CCE3FD}
+\definecolor{palSeq2}{HTML}{84B9F3}
+\definecolor{palSeq3}{HTML}{338CED}
+\definecolor{palSeq4}{HTML}{1B64BE}
+\definecolor{palSeq5}{HTML}{0E3D7E}
+\definecolor{palDivNeg}{HTML}{EC4647}
+\definecolor{palDivMid}{HTML}{EFEFEF}
+\definecolor{palDivPos}{HTML}{257DE0}
+
+% Diagram stage boxes: pale fill + strong stroke (diagrams only, never data series)
+\definecolor{stageDataFill}{HTML}{FBD9F3}   \definecolor{stageDataLine}{HTML}{B0368F}   % input, result cards
+\definecolor{stageModelFill}{HTML}{DAE8FC}  \definecolor{stageModelLine}{HTML}{1F3FA8}  % models, questions
+\definecolor{stageLlmFill}{HTML}{FFE7B3}    \definecolor{stageLlmLine}{HTML}{C98A16}    % teacher / student LLM
+\definecolor{stageRuleFill}{HTML}{E2F0D9}   \definecolor{stageRuleLine}{HTML}{4D7F26}   % rules, validator
+\definecolor{stageOutFill}{HTML}{CDEDEA}    \definecolor{stageOutLine}{HTML}{2E8C86}    % final dataset
+\definecolor{stageChatFill}{HTML}{EDEFF3}   \definecolor{stageChatLine}{HTML}{5A626E}   % chat, supporting
+\definecolor{stageRejectFill}{HTML}{FDECEC} \definecolor{stageRejectLine}{HTML}{C9302C} % rejected

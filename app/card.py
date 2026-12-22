@@ -1,7 +1,7 @@
 """Deterministic result-card builder.
 
 This is a direct port of ``make_card`` and the category helpers in
-``capstone_classifier.ipynb`` section 9. Keep the thresholds and output shape
+``risk_model/notebooks/01_risk_classifier.ipynb`` section 9. Keep the thresholds and output shape
 identical to the notebook; the dashboard and the distilled LLM were built
 against this contract.
 """
