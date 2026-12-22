@@ -7,12 +7,13 @@ All notebooks run on **Kaggle, GPU T4 x2, Internet on** and read/write `/kaggle/
 | Notebook | What it does | Status |
 |---|---|---|
 | [`notebooks/01_kd_data_qwen3.ipynb`](notebooks/01_kd_data_qwen3.ipynb) | Teacher **Qwen3-14B-AWQ** (thinking off, vLLM) answers 2 questions for each of 1,500 cards; validator; patient split 90/10; 2-3 turn conversations grown from the passed answers; SFT files | run |
+| [`notebooks/02_train_qwen2.5_0.5b.ipynb`](notebooks/02_train_qwen2.5_0.5b.ipynb) | Student Qwen2.5-0.5B (older generation, for comparison) | run |
 | [`notebooks/02_train_qwen3_0.6b.ipynb`](notebooks/02_train_qwen3_0.6b.ipynb) | Student Qwen3-0.6B | run |
 | [`notebooks/02_train_qwen3.5_0.8b.ipynb`](notebooks/02_train_qwen3.5_0.8b.ipynb) | Student Qwen3.5-0.8B (needs a recent `llama.cpp` on the Pi) | run |
 | `notebooks/02_train_gemma3_1b.ipynb` | Student Gemma 3 1B | added after its run |
-| `notebooks/02_train_gemma3_270m.ipynb` | Student Gemma 3 270M | added after its run |
+| [`notebooks/02_train_gemma3_270m.ipynb`](notebooks/02_train_gemma3_270m.ipynb) | Student Gemma 3 270M | run |
 
-The four student notebooks are identical except for the model config (same data, LoRA r16, 8 epochs, best epoch chosen by validator pass rate, same evaluation), so they form a fair comparison.
+The five student notebooks use the same data, LoRA r16, 8 epochs, best epoch chosen by validator pass rate within the safety guards, and the same evaluation, so they form a fair comparison. They differ in the model config and the chat format each model needs. The Qwen2.5 notebook also turns off the repetition penalty of 1.1 that the model ships with, because the other students are decoded without one.
 
 ## Distillation run (from the executed notebook)
 
@@ -31,12 +32,15 @@ Validation split, 197 answers per model that were not used to choose the epoch, 
 
 | Student | Pass rate (base) | Refusal when it should | Refusing normal questions | Numbers not on the card | Best epoch | Train time (2 x T4) | GGUF Q4_K_M |
 |---|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B | **99.0%** (0.5%) | 92.7% | 1.3% | 0.0% | 5 | 57 min | 397 MB |
 | Qwen3-0.6B | **99.0%** (6.1%) | 90.2% | 1.3% | 0.0% | 4 | 73 min | 396 MB |
 | Qwen3.5-0.8B | **99.0%** (9.1%) | 92.7% | 0.0% | 0.0% | 3 | 98 min | 534 MB |
 | Gemma 3 1B | pending | | | | | | |
-| Gemma 3 270M | pending | | | | | | |
+| Gemma 3 270M | 89.8% (0.0%) | 92.7% | 0.0% | 4.1% | 5 | 58 min | 253 MB |
 
-The validator checks format and safety rules, not medical correctness. The hand-written test sessions (`test_convs.json`) were not available, so the validation split is the main test.
+The three Qwen students cannot be separated by pass rate: the 95% interval for Qwen2.5-0.5B is 96-100%. Gemma 3 270M is lower (85-93%) and is above the 2% limit for numbers that are not on the card.
+
+The validator checks format and safety rules, not medical correctness. It compares risk levels and numbers with the card, but not measurement categories: in the example at the end of their notebooks, Qwen2.5-0.5B and Gemma 3 270M call a waist circumference "low" that the card marks as normal, and no rule covers this. Human rating is needed before choosing the final student. The hand-written test sessions (`test_convs.json`) were not available, so the validation split is the main test.
 
 ## Folders
 
