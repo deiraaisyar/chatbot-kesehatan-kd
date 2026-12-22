@@ -82,6 +82,13 @@ The script verifies the Hugging Face LFS SHA-256 (not the HTTP ETag):
 
 ## Team
 
-Deira Aisya Refani, Satya Wira Pramudita, Widad Muhammad Rafi, Naila Salma Yusroini, Yusuf Imantaka Bastari, Marvel Maliq Prabawa.
+| No | Name | Student ID (NIM) |
+|---|---|---|
+| 1 | Deira Aisya Refani | 24/532821/PA/22539 |
+| 2 | Satya Wira Pramudita | 24/543649/PA/23102 |
+| 3 | Widad Muhammad Rafi | 24/545635/PA/23190 |
+| 4 | Naila Salma Yusroini | 24/536726/PA/22766 |
+| 5 | Yusuf Imantaka Bastari | 24/532731/PA/22530 |
+| 6 | Marvel Maliq Prabawa | 24/532920/PA/22553 |
 
 **Not medical advice.** The risk numbers are statistical estimates from US NHANES adults, and the chatbot answers were written by a teacher model and filtered by rules, not reviewed by clinicians.
