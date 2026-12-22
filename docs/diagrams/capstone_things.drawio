@@ -402,7 +402,7 @@
         <mxCell id="fh" value="&lt;b&gt;6. Final dataset&lt;/b&gt;" style="rounded=1;arcSize=50;html=1;fontFamily=Helvetica;fontSize=16;fillColor=#2E8C86;strokeColor=none;fontColor=#FFFFFF;" vertex="1" parent="1">
           <mxGeometry x="12" y="340" width="376" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="f1" value="Split by patient, 90/10" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontColor=#1B1F24;fontSize=17;fillColor=#FFFFFF;strokeColor=#2E8C86;strokeWidth=2;" vertex="1" parent="1">
+        <mxCell id="f1" value="Split by patient 90/10 (before step 5)" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontColor=#1B1F24;fontSize=17;fillColor=#FFFFFF;strokeColor=#2E8C86;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="16" y="382" width="368" height="36" as="geometry" />
         </mxCell>
         <mxCell id="f2" value="&lt;b style=&quot;font-size:24px&quot;&gt;3,572&lt;/b&gt; training rows&lt;br&gt;1 turn: 2,565, 2 turns: 666, 3 turns: 341" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fontFamily=Helvetica;fontColor=#1B1F24;fontSize=15;fillColor=#FFFFFF;strokeColor=#2E8C86;strokeWidth=2;" vertex="1" parent="1">
