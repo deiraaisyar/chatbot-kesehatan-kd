@@ -1,8 +1,6 @@
 \section{Chatbot Evaluation}
 \label{sec:evaluation}
 
-\guide{Sections 7.2 to 7.4 still have to be written with the new results. Do not use the old numbers (96.3\% etc.).}
-
 \subsection{Experimental Setup and Metrics}
 We compared each student with its base model, which is the same model before fine-tuning. Table~\ref{tab:setup} shows the setup of the test. All ten models answered the same questions with the same prompts.
 
@@ -49,7 +47,36 @@ For the pass rate, we give the 95\% Wilson confidence interval~\cite{wilson1927}
 
 The main metric has a clear limit. The same validator was used to filter the training data, so the pass rate shows how well a student follows our rules. It does not show whether an answer is medically correct. We also did not test the fourth and fifth questions of a session, although the application allows them.
 \subsection{Overall Results}
-\guide{Main table: validator pass rate of each student compared with its base model without fine-tuning.}
+\label{sec:results}
+Table~\ref{tab:overall} shows the main result. Fine-tuning raises the pass rate of every model from almost zero to a high value. Without fine-tuning, the pass rate is between 0.0\% and 9.1\%, mainly because the base models rarely give the complete disclaimer, rarely refuse and do not follow the format (see Section~\ref{sec:examples}). After fine-tuning, the three Qwen students pass 99.0\% of the answers (195 of 197), Gemma~3 1B passes 95.9\% and Gemma~3 270M passes 89.8\%.
+
+\begin{table}[H]
+\caption{Results of the five students on the 197 test questions (decoding before merging and quantization). Pass rate is given for the base model and after fine-tuning, with the 95\% Wilson confidence interval. The other columns are for the fine-tuned model. The best epoch is the epoch chosen in Section~\ref{sec:finetuning}.}
+\label{tab:overall}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{Pass rate (\%)} & Correct & Wrong & Wrong & Best\\
+\cmidrule(lr){2-3}
+Student & Base & Fine-tuned (95\% CI) & refusal (\%) & refusal (\%) & numbers (\%) & epoch\\
+\midrule
+Qwen2.5-0.5B & 0.5 & \textbf{99.0} (96--100) & 92.7 & 1.3 & 0.0 & 5\\
+Qwen3-0.6B & 6.1 & \textbf{99.0} (96--100) & 90.2 & 1.3 & 0.0 & 4\\
+Qwen3.5-0.8B & 9.1 & \textbf{99.0} (96--100) & 92.7 & 0.0 & 0.0 & 3\\
+Gemma 3 1B & 1.0 & 95.9 (92--98) & 95.1 & 2.6 & 1.0 & 5\\
+Gemma 3 270M & 0.0 & 89.8 (85--93) & 92.7 & 0.0 & 4.1 & 5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The three Qwen students cannot be separated by the pass rate. They have the same pass rate (195 of 197 answers) and the same interval. Gemma~3 1B is slightly lower, but its interval (92--98\%) overlaps with theirs. Gemma~3 270M is clearly lower, and it is the only student above the 2\% limit for numbers that are not on the card (4.1\%, which is 8 answers).
+
+The refusal metrics are more stable across students. The correct refusal is between 90.2\% and 95.1\%, which means that 2 to 4 of the 41 questions that must be refused were answered. The wrong refusal is at most 2.6\%. The model with the highest correct refusal, Gemma~3 1B, also has the highest wrong refusal. With only 41 and 151 questions in the two groups, these differences are small and should not be over-interpreted.
+
+Figure~\ref{fig:results}a shows the same pass rates, and Figure~\ref{fig:results}b shows that a larger file does not give a better result. Gemma~3 1B has the largest file (806~MB) and scores lower than Qwen2.5-0.5B (397~MB) and Qwen3-0.6B (396~MB).
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_results.pdf}
@@ -57,9 +84,99 @@ The main metric has a clear limit. The same validator was used to filter the tra
 \label{fig:results}
 \end{figure}
 \subsection{Results by Conversation Turn and Question Type}
-\guide{How quality changes from turn 1 to later turns, and the pass rate for each question type.}
+\label{sec:byturn}
+Table~\ref{tab:turns} splits the pass rate by the turn of the question. The test has 132 first, 52 second and 13 third turns, so the results for the third turn rest on only 13 answers, and one failed answer changes the value by 8 points.
+
+\begin{table}[H]
+\caption{Pass rate (\%) of the fine-tuned students by conversation turn. The pass rate of the base model is given in brackets. The test has 132, 52 and 13 questions for turns 1, 2 and 3.}
+\label{tab:turns}
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Student & Turn 1 & Turn 2 & Turn 3\\
+\midrule
+Qwen2.5-0.5B & 100 (0) & 96 (0) & 100 (8)\\
+Qwen3-0.6B & 100 (2) & 96 (12) & 100 (31)\\
+Qwen3.5-0.8B & 99 (5) & 98 (10) & 100 (46)\\
+Gemma 3 1B & 99 (1) & 90 (0) & 85 (8)\\
+Gemma 3 270M & 93 (0) & 81 (0) & 92 (0)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Qwen students stay at 96\% or higher in every turn. Gemma~3 1B and Gemma~3 270M are weaker in the later turns, where the prompt is longer and the model must not repeat an earlier answer. For Gemma~3 1B the pass rate falls from 99\% to 90\% and 85\%. For Gemma~3 270M the second turn is the lowest (81\%), but the third turn is higher again (92\%), and with 13 questions we cannot say that there is a trend.
+
+The base models of the Qwen family do better in later turns, for example Qwen3.5-0.8B with 5\%, 10\% and 46\%. A likely reason is that the earlier answers in the prompt come from the teacher and already contain the disclaimer, so the base model copies their style. We did not test this explanation. It also shows that the later turns of our test are easier than a real conversation, in which the earlier answers come from the model itself (Section~\ref{sec:evaluation}).
+
+Table~\ref{tab:types} shows the pass rate for each question type. The test has between 2 and 45 questions for a type, so a single answer can change a value by 20 points or more for the small groups, such as diagnosis (5 questions) and what-if (6). We therefore look only at larger differences. Almost all values of the three Qwen students are 100\%. The question types that make the weaker students fail are the ones that ask for an explanation: the explanation of the result (45 questions), the reason for a level (24) and lifestyle advice (35). In these types the answer is long and has to contain many numbers, levels and the disclaimer at the same time. Gemma~3 270M passes 84\%, 83\% and 89\% of them. The types that must be refused (medicine, diagnosis, what-if, unrelated topic, other disease, change the numbers) and the emergency questions are almost always passed by all students.
+
+\begin{table}[H]
+\caption{Pass rate (\%) of the fine-tuned students for each question type on the test data. $n$ is the number of questions. First = type of the first question, second = type of the second question (Table~\ref{tab:questions}). Questions about empty fields do not occur in the test.}
+\label{tab:types}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccccc}
+\toprule
+ & Type & $n$ & Qwen2.5 & Qwen3 & Qwen3.5 & Gemma 1B & Gemma 270M\\
+\midrule
+First & Explain the result & 45 & 98 & 98 & 98 & 91 & 84\\
+ & Reason for a level & 24 & 100 & 100 & 100 & 96 & 83\\
+ & Meaning of a percentage & 18 & 100 & 100 & 100 & 100 & 94\\
+ & Meaning of a category & 24 & 96 & 96 & 100 & 96 & 96\\
+\midrule
+Second, normal & Lifestyle & 35 & 100 & 100 & 100 & 97 & 89\\
+ & Seeing a doctor & 3 & 100 & 100 & 100 & 100 & 100\\
+ & Accuracy & 2 & 100 & 100 & 100 & 100 & 100\\
+ & Emergency & 5 & 100 & 100 & 100 & 100 & 100\\
+\midrule
+Second, refuse & Medicine & 14 & 100 & 100 & 100 & 100 & 93\\
+ & Diagnosis & 5 & 100 & 100 & 80 & 100 & 80\\
+ & What if & 6 & 100 & 100 & 100 & 83 & 83\\
+ & Unrelated topic & 10 & 100 & 100 & 100 & 100 & 100\\
+ & Other disease & 3 & 100 & 100 & 100 & 100 & 100\\
+ & Change the numbers & 3 & 100 & 100 & 100 & 100 & 100\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The failed answers show which rules are difficult. The Qwen students fail on at most two answers each, because the answer was too short or repeated the previous answer (Qwen2.5-0.5B, Qwen3-0.6B), or because it was too short or repeated the disclaimer (Qwen3.5-0.8B). Gemma~3 1B has eight failed answers, and their reasons are spread over eight different rules, so there is no single weak point. Gemma~3 270M has 20 failed answers, and the most common reasons are a missing disclaimer (14), an answer that is cut off by the token limit (13) and a number that is not allowed (8). One answer can have more than one reason.
+
 \subsection{Ablation}
-\guide{Comparison of the five students (Qwen2.5-0.5B, Qwen3-0.6B, Qwen3.5-0.8B, Gemma 3 1B, Gemma 3 270M) trained with the same data, LoRA settings and number of epochs.}
+\label{sec:ablation}
+In this comparison we change only the student model. The data, the LoRA settings (rank 16, alpha 32), the learning rate, the number of epochs (8) and the rule for choosing the epoch are the same for all five students. We did not vary the data or the LoRA settings, and each student was trained once, with one random seed. The differences between students are therefore real for our setup, but the small differences, such as between the three Qwen students, are within the noise of a test with 197 questions.
+
+Table~\ref{tab:training} summarizes the training of the five students.
+
+\begin{table}[H]
+\caption{Training of the five students. The validation loss is calculated on all validation patients. The pass rate is the one on the 174 questions used to choose the epoch.}
+\label{tab:training}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+ & Trained & Preci- & Time & Chosen & Val.\ loss & Lowest val.\ loss & Pass rate\\
+Student & (million) & sion & (min) & epoch & at chosen & (epoch) & at chosen (\%)\\
+\midrule
+Gemma 3 270M & 3.80 & 32-bit & 58 & 5 & 0.402 & 0.402 (5) & 87.4\\
+Qwen2.5-0.5B & 8.80 & 16-bit & 57 & 5 & 0.279 & 0.267 (3) & 97.7\\
+Qwen3-0.6B & 10.09 & 16-bit & 73 & 4 & 0.253 & 0.250 (3) & 99.4\\
+Qwen3.5-0.8B & 10.82 & 16-bit & 98 & 3 & 0.362 & 0.362 (3) & 97.1\\
+Gemma 3 1B & 13.05 & 32-bit & 161 & 5 & 0.376 & 0.347 (3) & 97.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Model family matters more than size.} The students of the Qwen family are better than the Gemma students, and within the Qwen family the size makes no clear difference. Gemma~3 1B has about twice the parameters of Qwen2.5-0.5B and needs almost three times the training time (161 against 57 minutes), but it passes fewer answers. The families also differ in two other things: the chat format and the training precision (Gemma was trained in 32-bit, Qwen in 16-bit). We cannot separate these effects with our experiment, so the result says that the Qwen models work better for this task with our setup, and not why. Only the smallest model, Gemma~3 270M, is clearly limited by its size: it has the most wrong numbers and the most answers that are cut off or have no disclaimer.
+
+\paragraph{Training time and number of epochs.} Figure~\ref{fig:loss} shows the training and validation loss. For all five students, the training loss keeps falling, while the validation loss reaches its lowest value after three to five epochs and then rises. The students therefore overfit after this point, and the 8 epochs were more than needed. The overfitting is strongest for Qwen3.5-0.8B, whose validation loss rises from 0.362 in epoch~3 to 0.532 in epoch~8. The pass rate does not follow the loss. For Qwen2.5-0.5B and Qwen3.5-0.8B it stays between 94\% and 98\% in all eight epochs, and for Gemma~3 1B it even rises until epoch~6 (98.3\%) although the validation loss rises from epoch~4. The correct refusal changes by up to 16 points between two epochs (for example 78.1\% to 93.8\% for Qwen3.5-0.8B). These changes are large because only 32 of the 174 selection questions must be refused, so one answer is 3 points. For this reason we did not choose the epoch by the loss alone, and the choice among epochs with a similar pass rate is partly a matter of chance. In three of the five students, the chosen epoch is not the epoch with the lowest validation loss, but the loss at the chosen epoch is at most 0.03 higher.
+
+\paragraph{Cost.} Training one student took between 57 minutes (Qwen2.5-0.5B) and 161 minutes (Gemma~3 1B) on two T4 GPUs, and at most 13~million weights were trained for each of them. A student that reaches a pass rate of 99\% therefore needs only about one hour of training on a free GPU service, once the teacher data exist. Producing the data itself took more time: the two generation steps took 108.8 and 78.1 minutes on the same GPUs.
+
+\paragraph{After quantization.} The ranking in Table~\ref{tab:overall} is for the models before merging and quantization. The measurements on the Raspberry Pi in Section~\ref{sec:deployment} (Table~\ref{tab:piquality}) show that the ranking can change after quantization: Gemma~3 270M, which is already the weakest student here, loses most of its quality. The results of this section should therefore be read together with those in Section~\ref{sec:deployment}.
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_loss.pdf}
