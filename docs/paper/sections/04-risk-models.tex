@@ -2,16 +2,16 @@
 \label{sec:risk}
 
 \subsection{Dataset}
-\guide{NHANES 2017--Maret 2020.}
+\guide{NHANES 2017--March 2020.}
 
 \subsection{Cohort Selection and Labels}
-\guide{15.560 -> 9.693 -> 7.425; definisi label tiga penyakit.}
+\guide{15,560 $\rightarrow$ 9,693 $\rightarrow$ 7,425 participants; how the labels of the three conditions are defined.}
 
 \subsection{Features and Preprocessing}
-\guide{12 fitur, nilai kosong, split 5.197/1.114/1.114.}
+\guide{12 features, missing values, train/validation/test split of 5,197/1,114/1,114.}
 
 \subsection{CatBoost Training}
-\guide{3 model biner (500 iterasi, depth 4); ekspor ONNX ~0,7 MB sebagai paragraf penutup.}
+\guide{Three binary models (500 iterations, depth 4); close with one paragraph on the ONNX export (about 0.7 MB).}
 
 \subsection{Results}
-\guide{AUC test 0,837/0,831/0,754, kalibrasi, feature importance.}
+\guide{Test AUC of 0.837/0.831/0.754, calibration, feature importance.}

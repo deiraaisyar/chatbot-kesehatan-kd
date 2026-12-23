@@ -1,23 +1,41 @@
 \section{Knowledge Distillation and Fine-Tuning}
 \label{sec:distillation}
 
+Figure~\ref{fig:dataset} shows how the distillation dataset is built, and Figure~\ref{fig:training} shows how the students are trained on it.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figures/kd_dataset.pdf}
+\caption{Construction of the distillation dataset, with one example from the data. The teacher answers a question about a result card, and a rule filter checks the answer. Accepted answers are kept as single turns, and some are extended to two or three turns. The example is in Indonesian: the patient asks about the result (Q1), what to do next (Q2) and whether they really have diabetes (Q3). BP: blood pressure; ER: emergency room; Val.: validation.}
+\label{fig:dataset}
+\end{figure}
+
 \subsection{Card Selection}
-\guide{1.500 dari 5.197 kartu, bobot 1/sqrt(jumlah pola), plus kartu peringatan.}
+\guide{1,500 of 5,197 cards, weighted by 1/sqrt(pattern count), plus the cards with warnings.}
 
 \subsection{Question Templates}
-\guide{2 pertanyaan per kartu dari 15 jenis, termasuk yang harus ditolak.}
+\guide{2 questions per card from 15 question types, including questions that must be refused.}
 
 \subsection{Teacher Answer Generation}
-\guide{Qwen2.5-14B: aturan, contoh, petunjuk rahasia per jenis.}
+\guide{Qwen3-14B: the rules, the examples, and the hidden hint for each question type.}
 
 \subsection{Answer Validator}
-\guide{13 aturan kode (angka, tingkat risiko, obat, disclaimer, dst.).}
+\guide{13 rules in code (numbers, risk level, drugs, disclaimer, etc.).}
 
 \subsection{Multi-Turn Data Construction}
-\guide{1.200 percakapan 2--3 giliran, termasuk bujukan setelah penolakan.}
+\guide{1,200 conversations of 2--3 turns, including users who insist after a refusal.}
 
 \subsection{Student Fine-Tuning}
-\guide{LoRA pada Qwen2.5-0.5B/1.5B, loss hanya di giliran asisten.}
+Figure~\ref{fig:training} summarizes the training.
+\guide{LoRA on five students (Qwen2.5-0.5B, Qwen3-0.6B, Qwen3.5-0.8B, Gemma 3 1B, Gemma 3 270M), with the loss only on the assistant turns.}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figures/kd_training.pdf}
+\caption{Fine-tuning of the five students. Each model is trained with LoRA, and the loss covers only the teacher's answers, not the card or the questions. The tuned model is tested on validation patients, then merged and exported to GGUF for deployment on the Raspberry Pi~4.}
+\label{fig:training}
+\end{figure}
+
 
 \subsection{Quantization}
-\guide{GGUF Q4\_K\_M untuk llama.cpp.}
+\guide{GGUF Q4\_K\_M for llama.cpp.}

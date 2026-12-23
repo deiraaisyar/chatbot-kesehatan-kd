@@ -1,15 +1,15 @@
 \section{Chatbot Evaluation}
 \label{sec:evaluation}
 
-\guide{HOLD: hasil dan analisis LLM menunggu eksperimen direproduksi ulang. Jangan pakai angka lama (96,3\% dkk.) sebelum hasil baru keluar.}
+\guide{ON HOLD: the language model results and analysis wait until the experiments have been reproduced. Do not use the old numbers (96.3\% etc.) before the new results are final.}
 
 \subsection{Experimental Setup and Metrics}
-\guide{Data uji, cara menjalankan model (greedy decoding, jendela percakapan), dan metrik: tingkat lolos validator, penolakan yang benar, penolakan yang salah, angka di luar kartu, dan interval kepercayaan 95\%.}
+\guide{Test data, how the models are run (greedy decoding, conversation window), and the metrics: validator pass rate, correct refusals, wrong refusals, numbers not on the card, and 95\% confidence intervals.}
 \subsection{Overall Results}
-\guide{Tabel utama: tingkat lolos validator tiap student dibanding model dasarnya tanpa fine-tuning.}
+\guide{Main table: validator pass rate of each student compared with its base model without fine-tuning.}
 \subsection{Results by Conversation Turn and Question Type}
-\guide{Perubahan kualitas dari giliran 1 ke giliran berikutnya, dan tingkat lolos per jenis pertanyaan.}
+\guide{How quality changes from turn 1 to later turns, and the pass rate for each question type.}
 \subsection{Ablation}
-\guide{Perbandingan empat student (Qwen3-0.6B, Qwen3.5-0.8B, Gemma 3 1B, Gemma 3 270M) dengan data, LoRA, dan jumlah epoch yang sama.}
+\guide{Comparison of the five students (Qwen2.5-0.5B, Qwen3-0.6B, Qwen3.5-0.8B, Gemma 3 1B, Gemma 3 270M) trained with the same data, LoRA settings and number of epochs.}
 \subsection{Qualitative Examples and Error Analysis}
-\guide{Contoh jawaban yang baik dan yang gagal, serta jenis kesalahan yang paling sering beserta dugaan penyebabnya.}
+\guide{Examples of good and failed answers, and the most common errors with their likely causes.}

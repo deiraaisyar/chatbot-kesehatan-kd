@@ -2,10 +2,19 @@
 \label{sec:overview}
 
 \subsection{Design Requirements}
-\guide{Offline, privasi, jawaban aman.}
+\guide{Works offline, protects privacy, gives safe answers.}
 
 \subsection{Hardware Constraints}
-\guide{CPU dan RAM Raspberry Pi 4 (RAM 2 GB vs 8 GB di dokumen belum konsisten, pastikan).}
+\guide{CPU and RAM of the Raspberry Pi 4 (our documents disagree on 2 GB or 8 GB of RAM, so check the real device).}
 
 \subsection{Architecture and Data Flow}
-\guide{Formulir -> model tabular -> kartu -> student LLM -> guard -> jawaban.}
+Figure~\ref{fig:overview} shows the data flow from the form to the checked answer.
+\guide{Form $\rightarrow$ tabular models $\rightarrow$ result card $\rightarrow$ student model $\rightarrow$ guard $\rightarrow$ answer.}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figures/flow_overview.pdf}
+\caption{System overview. Three CatBoost models estimate the risk of hypertension, diabetes and high cholesterol (high chol.) as percentages, and fixed rules combine them with the form values into a result card. The student model explains the card, and a guard checks each answer before it is shown. The conversation, in Indonesian, is illustrative: the user asks for an explanation (Q1), the reason for a moderate level (Q2) and a prescription (Q3), which is refused.}
+\label{fig:overview}
+\end{figure}
+
