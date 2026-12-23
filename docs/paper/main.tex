@@ -4,6 +4,9 @@
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{soul}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage{url}
@@ -11,8 +14,14 @@
 \renewcommand\UrlFont{\color{blue}\rmfamily}
 \input{colors}
 % Writing guide shown in the PDF: what each part must contain. Delete the \guide{...} line once the part is written.
+% highlighter marks in the example table: good = yellow, wrong = light red
+\definecolor{hlGood}{HTML}{FFF0A3}
+\definecolor{hlBad}{HTML}{F9D0D0}
+\newcommand{\good}[1]{{\sethlcolor{hlGood}\hl{#1}}}
+\newcommand{\bad}[1]{{\sethlcolor{hlBad}\hl{#1}}}
 \newcommand{\guide}[1]{\par\noindent{\small\color{palInkSoft}\itshape [Talking about: #1]}\par}
 
+\raggedbottom % figures and tables are fixed in place with [H]; do not stretch the page to fill it
 \begin{document}
 
 \title{An Offline Health-Risk Chatbot on Raspberry Pi~4 Using CatBoost and Distilled Small Language Models}
@@ -21,7 +30,9 @@
 \author{Deira Aisya Refani \and Satya Wira Pramudita \and Widad Muhammad Rafi \and
 Naila Salma Yusroini \and Yusuf Imantaka Bastari \and Marvel Maliq Prabawa}
 \authorrunning{D. A. Refani et al.}
-\institute{Department of Computer Science and Electronics, Universitas Gadjah Mada, Yogyakarta, Indonesia}
+\institute{Department of Computer Science and Electronics, Universitas Gadjah Mada, Yogyakarta, Indonesia\\
+% TODO: "abc,lncs" is the LNCS template placeholder, replace with the authors' real emails before submission
+\email{\{abc,lncs\}@mail.ugm.ac.id}}
 
 \maketitle
 
@@ -37,7 +48,6 @@ Naila Salma Yusroini \and Yusuf Imantaka Bastari \and Marvel Maliq Prabawa}
 \input{sections/09-discussion}
 \input{sections/10-conclusion}
 
-% Enable the next two lines once the text contains a \cite
-% \bibliographystyle{splncs04}
-% \bibliography{references}
+\bibliographystyle{splncs04}
+\bibliography{references}
 \end{document}

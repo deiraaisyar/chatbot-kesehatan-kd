@@ -2,13 +2,47 @@
 \label{sec:card}
 
 \subsection{Clinical Categories}
-\guide{If-else rules that turn BMI, blood pressure and HDL into categories.}
+The rule engine first changes four measurements into categories with fixed if-else rules. No model is used in this step, so the same input always gives the same category.
+
+Blood pressure follows the categories of the American guideline~\cite{whelton2018}. It is \emph{elevated} from 120~mmHg systolic, \emph{stage~1} from 130 systolic or 80 diastolic, and \emph{stage~2} from 140 systolic or 90 diastolic. If the two values fall into different categories, the higher category is used. BMI follows the Asia-Pacific limits in the guideline of the Indonesian Ministry of Health~\cite{kemenkes2025}: underweight (below 18.5), normal (below 23), overweight (below 25), obesity~I (below 30) and obesity~II (30 or more).
+
+The limits for waist circumference and HDL cholesterol come from the same Indonesian guideline and depend on sex. Waist circumference is above the limit when it is more than 90~cm for men or 80~cm for women. HDL cholesterol is low when it is below 40~mg/dL for men or 50~mg/dL for women.
 
 \subsection{Risk Levels and Thresholds}
-\guide{Thresholds of 0.20/0.55 (hypertension, high cholesterol) and 0.10/0.30 (diabetes).}
+The card also gives each risk a level: low, moderate or high. We did not use the same limits for all conditions, because diabetes is less common than the other two. A probability of 0.30 is below the average for hypertension but well above the average for diabetes. The limits therefore depend on the positive rate of each condition in the training data. A risk is low when it is below half of this rate and high when it is at least 1.5 times this rate. Both limits are rounded to the nearest 0.05.
+
+Table~\ref{tab:levels} shows the limits and a check on the validation and test data. For all three conditions, the observed rate increases from low to moderate to high. These levels are our own choice and are not a clinical standard.
+
+\begin{table}[H]
+\caption{Limits of the risk levels, and the share of participants with a positive label at each level (validation and test data together).}
+\label{tab:levels}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+ & \multicolumn{2}{c}{Limits} & \multicolumn{3}{c}{Observed rate}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Condition & Low below & High from & Low & Moderate & High\\
+\midrule
+Hypertension & 0.20 & 0.55 & 6.2\% & 41.6\% & 68.5\%\\
+Diabetes & 0.10 & 0.30 & 3.0\% & 22.8\% & 46.2\%\\
+High cholesterol & 0.20 & 0.55 & 10.7\% & 41.2\% & 60.0\%\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Out-of-Fold Probabilities and Rounding}
-\guide{5-fold out-of-fold probabilities for the training data; rounding to the nearest 5\%.}
+The cards of the training participants are also used to build the distillation data (Section~\ref{sec:distillation}). A model usually gives too confident probabilities for people it was trained on. We therefore used out-of-fold probabilities for these cards. The training data was divided into five parts, and the probability of each person came from a model that was trained on the other four parts. When a label was missing, the person was not part of this process for that condition, and the final model was used instead.
+
+On the card, each probability is rounded to the nearest 5\%. Values below 2.5\% are shown as ``$<$5\%'' and values above 97.5\% as ``$>$95\%''. An exact value such as 37.4\% would look more precise than the models are. The risk level is always taken from the probability before rounding. For this reason, a card can show 55\% with a moderate level, for example when the probability is 0.54.
 
 \subsection{Card Format and Safety Warnings}
-\guide{Text format of the card and the automatic warnings.}
+The card contains the values of the user, the categories, the percentage and level of each risk, a list of empty fields, the warnings and a disclaimer. The dashboard receives the card as structured data. For the language model, the same card is written as short lines of Indonesian text, for example ``Tekanan darah: 129/92 mmHg (hipertensi stage 2)''. The text given to the student in training and in the application has the same format.
+
+The rule engine can add three types of warnings:
+\begin{itemize}
+\item The blood pressure is very high (at least 180 systolic or 120 diastolic). The card then advises the user to go to a health facility immediately.
+\item The systolic value is not higher than the diastolic value, so the input should be checked.
+\item A value is outside a plausible range, for example a BMI outside 10--80.
+\end{itemize}
+
+The disclaimer says that the result is a statistical estimate from a survey of American adults and not a diagnosis, and that the user should consult a doctor or health worker.

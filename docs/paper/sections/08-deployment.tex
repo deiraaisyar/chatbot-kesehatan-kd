@@ -8,4 +8,69 @@
 \guide{Checking the answers at run time, and the rule-based fallback answer.}
 
 \subsection{Resource Usage and Latency}
-\guide{Table with memory use, response time and tokens per second on the Raspberry Pi.}
+\guide{Fill the three tables below on the real Raspberry Pi 4 with the final GGUF files and the server settings of the project (4 threads, context of 4,096 tokens). Empty cells are still to be measured. Table~\ref{tab:device}: describe the device. Table~\ref{tab:latency}: use the same questions for every model, 5 runs with a different card in each run, report the mean, and restart the server when the model is changed. Q1 and Q5 are the first and the fifth question of one session. Table~\ref{tab:piquality}: ask about 20 questions of mixed types and count the correct answers as x/n. Then explain which model is used on the device and why.}
+
+\begin{table}[H]
+\caption{Test device and stability.}
+\label{tab:device}
+\centering
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.5\textwidth}}
+\toprule
+Item & Value\\
+\midrule
+Device & Raspberry Pi~4\\
+RAM (GB) & \\
+Operating system & \\
+llama.cpp version & \\
+Cooling (fan or heat sink) & \\
+\midrule
+Works without internet (yes/no) & \\
+Length of the stability test (minutes) & \\
+Highest temperature ($^\circ$C) & \\
+Slowed down by heat (yes/no) & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Resource usage and latency on the Raspberry Pi~4 (mean of 5 runs).}
+\label{tab:latency}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & Peak RAM & Prompt & Answer & First & \multicolumn{2}{c}{Full answer (s)}\\
+\cmidrule(lr){6-7}
+Component & (MB) & (tokens/s) & (tokens/s) & token (s) & Q1 & Q5\\
+\midrule
+Risk models and card & & n/a & n/a & n/a & & n/a\\
+\midrule
+Gemma 3 270M & & & & & & \\
+Qwen2.5-0.5B & & & & & & \\
+Qwen3-0.6B & & & & & & \\
+Qwen3.5-0.8B & & & & & & \\
+Gemma 3 1B & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Answer quality of the quantized models on the Raspberry Pi~4 (correct answers / questions). Fallback: the guard rejected the answer and the card text was shown.}
+\label{tab:piquality}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+ & Numbers and & Correct & Emergency & \\
+Student & levels & refusal & advice & Fallback\\
+\midrule
+Gemma 3 270M & & & & \\
+Qwen2.5-0.5B & & & & \\
+Qwen3-0.6B & & & & \\
+Qwen3.5-0.8B & & & & \\
+Gemma 3 1B & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}

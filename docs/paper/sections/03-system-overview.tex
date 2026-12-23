@@ -8,13 +8,18 @@
 \guide{CPU and RAM of the Raspberry Pi 4 (our documents disagree on 2 GB or 8 GB of RAM, so check the real device).}
 
 \subsection{Architecture and Data Flow}
-Figure~\ref{fig:overview} shows the data flow from the form to the checked answer.
-\guide{Form $\rightarrow$ tabular models $\rightarrow$ result card $\rightarrow$ student model $\rightarrow$ guard $\rightarrow$ answer.}
+\label{sec:architecture}
+Figure~\ref{fig:overview} shows the data flow from the form to the checked answer. The user enters twelve health values in a web dashboard. Six of them are required: age, sex, body mass index (BMI), systolic and diastolic blood pressure, and HDL cholesterol. The other six can be left empty.
 
-\begin{figure}[tb]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/flow_overview.pdf}
 \caption{System overview. Three CatBoost models estimate the risk of hypertension, diabetes and high cholesterol (high chol.) as percentages, and fixed rules combine them with the form values into a result card. The student model explains the card, and a guard checks each answer before it is shown. The conversation, in Indonesian, is illustrative: the user asks for an explanation (Q1), the reason for a moderate level (Q2) and a prescription (Q3), which is refused.}
 \label{fig:overview}
 \end{figure}
 
+A FastAPI service receives the values and runs three CatBoost models with ONNX Runtime~\cite{onnxruntime}. Each model returns the probability of one condition. A rule engine then combines the probabilities with the form values and builds the result card (Section~\ref{sec:card}). The language model does not calculate any risk. It only reads the finished card as text.
+
+When the user asks a question, the service sends it to the student model, which runs in a llama.cpp server~\cite{llamacpp}. The prompt contains a short system instruction, up to four earlier questions with their answers, and the new question. The card is repeated in every user message. One session allows five questions. The model uses greedy decoding (temperature 0) and writes at most 320 tokens.
+
+A guard checks each answer before it is shown. It uses the same code rules as the answer validator in Section~\ref{sec:validator}. However, the service does not know the type of a free question, so the three rules that need the question type are not applied: citing a card value, refusing, and giving emergency advice. If an answer fails the check, the service does not ask the model again. It shows the card text and the disclaimer instead.

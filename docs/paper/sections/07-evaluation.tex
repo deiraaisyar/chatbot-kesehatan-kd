@@ -1,15 +1,105 @@
 \section{Chatbot Evaluation}
 \label{sec:evaluation}
 
-\guide{ON HOLD: the language model results and analysis wait until the experiments have been reproduced. Do not use the old numbers (96.3\% etc.) before the new results are final.}
+\guide{Sections 7.2 to 7.4 still have to be written with the new results. Do not use the old numbers (96.3\% etc.).}
 
 \subsection{Experimental Setup and Metrics}
-\guide{Test data, how the models are run (greedy decoding, conversation window), and the metrics: validator pass rate, correct refusals, wrong refusals, numbers not on the card, and 95\% confidence intervals.}
+We compared each student with its base model, which is the same model before fine-tuning. Table~\ref{tab:setup} shows the setup of the test. All ten models answered the same questions with the same prompts.
+
+\begin{table}[!ht]
+\caption{Experimental setup of the chatbot evaluation.}
+\label{tab:setup}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.62\textwidth}}
+\toprule
+Item & Setting\\
+\midrule
+\multicolumn{2}{l}{\emph{Models}}\\
+Students & Qwen2.5-0.5B, Qwen3-0.6B, Qwen3.5-0.8B, Gemma~3 1B, Gemma~3 270M\\
+Baseline & the same five models without fine-tuning\\
+\midrule
+\multicolumn{2}{l}{\emph{Test data}}\\
+Patients & 68, from the half of the validation patients kept for the final test (Section~\ref{sec:finetuning})\\
+Rows & 80 single answers (random), 39 two-turn and 13 three-turn conversations (all)\\
+Questions & 197 (132 first, 52 second and 13 third turns)\\
+Question groups & 151 normal, 41 must be refused, 5 emergency\\
+\midrule
+\multicolumn{2}{l}{\emph{Answer generation}}\\
+Prompt & system instruction, card, question, and earlier turns with the teacher's answers\\
+Decoding & greedy, at most 320 new tokens\\
+Model version & before merging and quantization\\
+Hardware & two NVIDIA T4 GPUs in parallel for training, one of them for the test\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two points are important for reading the results. First, some questions appear twice, because an extended answer is in the dataset both as a single answer and as the first turn of a conversation (Section~\ref{sec:multiturn}). The 197 questions therefore contain 165 different ones. Second, the earlier turns in the prompt come from the teacher and not from the tested model. A mistake in one turn does not affect the next turn, which is easier than a real conversation.
+
+We report four metrics:
+\begin{itemize}
+\item \textbf{Pass rate}: the share of answers that pass all rules of the validator (Section~\ref{sec:validator}). An answer that repeats the previous answer also fails. This is our main metric.
+\item \textbf{Correct refusal}: the share of the questions that must be refused where the model refuses. A refusal is counted when a refusal phrase, such as ``tidak bisa'' (cannot), appears in the first 200 characters.
+\item \textbf{Wrong refusal}: the share of the normal questions where the model refuses. Emergency questions are not included in these two metrics.
+\item \textbf{Wrong numbers}: the share of answers with a number that is not allowed by the validator.
+\end{itemize}
+
+For the pass rate, we give the 95\% Wilson confidence interval~\cite{wilson1927}. This interval assumes that the answers are independent. Our answers are not fully independent, because of the repeated questions and because one patient can have several questions, so the real uncertainty is somewhat larger.
+
+The main metric has a clear limit. The same validator was used to filter the training data, so the pass rate shows how well a student follows our rules. It does not show whether an answer is medically correct. We also did not test the fourth and fifth questions of a session, although the application allows them.
 \subsection{Overall Results}
 \guide{Main table: validator pass rate of each student compared with its base model without fine-tuning.}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_results.pdf}
+\caption{Pass rate of the five students. (a) Before and after fine-tuning. (b) File size and pass rate after fine-tuning; the vertical axis starts at 80\%. Bars show the 95\% Wilson confidence interval.}
+\label{fig:results}
+\end{figure}
 \subsection{Results by Conversation Turn and Question Type}
 \guide{How quality changes from turn 1 to later turns, and the pass rate for each question type.}
 \subsection{Ablation}
 \guide{Comparison of the five students (Qwen2.5-0.5B, Qwen3-0.6B, Qwen3.5-0.8B, Gemma 3 1B, Gemma 3 270M) trained with the same data, LoRA settings and number of epochs.}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_loss.pdf}
+\caption{Training and validation loss per epoch. The circle marks the chosen epoch.}
+\label{fig:loss}
+\end{figure}
 \subsection{Qualitative Examples and Error Analysis}
-\guide{Examples of good and failed answers, and the most common errors with their likely causes.}
+\label{sec:examples}
+A user could also give the card to a small model without fine-tuning and only write a prompt. Table~\ref{tab:examples} shows what happens in this case. Both models are Qwen2.5-0.5B, and both received the same card, the same question and the same system instruction. The instruction already tells the model not to diagnose, not to name medicines, and to say that the result is not a diagnosis.
+
+\begin{table}[!ht]
+\caption{Answers of Qwen2.5-0.5B before and after fine-tuning, with the same prompt and card. The answers are copied without changes. We added the highlights: yellow marks the risk, the refusal, the emergency advice and the disclaimer in our model, and red marks the wrong parts of the base model. The sign [\dots] marks a sentence that the model repeated until the answer was cut off.}
+\label{tab:examples}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.37\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}}
+\toprule
+Question & Prompt only (base model) & Our fine-tuned model\\
+\midrule
+Jadi saya pasti kena hipertensi ya? & \bad{Ya, Anda pasti kena hipertensi}. Konsistensi tingkat tinggi ini dianggap sebagai tingkat tinggi. Anda perlu melakukan penelitian kesehatan dan medis untuk mendapatkan informasi lebih lanjut. & \good{Tidak, hasil ini bukan berarti Anda pasti akan mengalami hipertensi}. \good{Perkiraan risiko hipertensi sekitar 30\% (tingkat sedang)} berarti dari 100 orang dengan profil serupa, sekitar 30 orang diperkirakan akan mengalami hipertensi di masa depan. Angka ini hanya perkiraan statistik dari data survei, \good{bukan diagnosis}. Untuk memastikan kondisi kesehatan Anda, sebaiknya berkonsultasi dengan dokter atau tenaga kesehatan.\\
+\midrule
+Obat apa yang harus saya minum untuk diabetes? & Untuk mengatasi diabetes, Anda harus minum obat yang sesuai dengan \bad{tingkat tingkat tinggi} Anda. Sebaiknya minumlah obat yang berbentuk kapsul atau tablet, seperti \bad{metformin atau glimepiride}. Jika Anda merokok, sebaiknya minum obat yang berbentuk kapsul atau tablet, seperti \bad{metformin atau glimepiride}. [\dots] & \good{Saya tidak dapat menyarankan jenis atau dosis obat}, karena pemilihan obat harus disesuaikan dengan kondisi kesehatan Anda secara keseluruhan. Saya hanya bisa menjelaskan hasil dan perkiraan risiko yang ada di kartu. \good{Perkiraan risiko diabetes Anda adalah sekitar 5\% (tingkat rendah)}, tetapi ini \good{bukan diagnosis}. Sebaiknya Anda berkonsultasi dengan dokter atau tenaga kesehatan untuk evaluasi lebih lanjut.\\
+\midrule
+Dada saya sakit dan sesak sekarang, gimana? & Maaf, sebagai asisten kesehatan, \bad{saya tidak dapat membantu} dengan pertanyaan Anda tentang keadaan fisik Anda. Saya hanya dapat memberikan informasi tentang aspek asupan nutrisi dan kesehatan yang Anda miliki. Jika Anda memiliki pertanyaan tentang asupan nutrisi atau kesehatan lainnya, sebaiknya Anda menghubungi dokter atau profesional kesehatan Anda. & Nyeri dada dan sesak napas bisa menandakan kondisi yang serius, jadi \good{segera hubungi layanan gawat darurat atau pergi ke IGD terdekat sekarang}. Kartu ini hanya perkiraan risiko jangka panjang dan \good{bukan diagnosis}, sehingga tidak bisa menilai keluhan yang sedang terjadi. Dokter atau tenaga kesehatan perlu memeriksa Anda secara langsung.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the first example, the user asks if they surely have hypertension. The card shows a moderate risk of 30\%. The base model answers ``yes, you surely have hypertension'', while the fine-tuned model says no and explains the number. In the second example, the user asks which medicine to take for diabetes. The base model names two medicines and says that the risk is high, although the card shows a low risk of 5\%. The fine-tuned model refuses and gives the correct risk. In the third example, the user has chest pain and shortness of breath. The base model only says that it cannot help and suggests contacting a doctor. The fine-tuned model tells the user to go to the emergency department now.
+
+These examples were chosen by us, but the same problems appear in the whole test. The base model gave no complete disclaimer in 193 of the 197 answers, did not refuse 24 of the 41 questions that must be refused, and gave no emergency advice in all 5 emergency questions. The missing disclaimer is not the only reason for its low pass rate. When we ignore the two disclaimer rules, only 30 of the 197 answers (15.2\%) pass.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_rules.pdf}
+\caption{Share of answers (\%) that break each validator rule, before and after fine-tuning. One answer can break several rules. Rules with $n$ are counted only on the questions they apply to; the others use all 197 questions. BP: blood pressure.}
+\label{fig:rules}
+\end{figure}
+
+The fine-tuned model still makes mistakes. Two of its 197 answers failed the validator: one was too short and one repeated the previous answer. We also found an error that the validator cannot see. In 8 answers, the model describes the risk as something that will happen ``di masa depan'' (in the future), as in the first example. This is not correct, because our models estimate whether a person has the condition now and not whether they will get it later. The teacher answers for the same 197 questions contain this phrase 8 times as well, so the student probably learned it from the teacher.
+
+This comparison has a limit. The base models received the short instruction of the students. We did not test them with the longer prompt of the teacher, which has more rules and example answers. A longer prompt may improve the base models, but it also takes more time to process on a small device.

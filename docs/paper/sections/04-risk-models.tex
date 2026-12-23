@@ -2,16 +2,69 @@
 \label{sec:risk}
 
 \subsection{Dataset}
-\guide{NHANES 2017--March 2020.}
+We use the National Health and Nutrition Examination Survey (NHANES), cycle 2017--March 2020~\cite{nhanes}. NHANES combines interviews, physical examinations and laboratory tests of people in the United States. We chose this cycle for two reasons. It contains the questions about family history and recreational activity that we need, and its blood pressure values come from an oscillometric device.
+
+We did not use the survey weights. The results therefore describe the people in our sample and not the whole US population. The participants are also American adults, while our users are Indonesian. We did not test the models on Indonesian data.
 
 \subsection{Cohort Selection and Labels}
-\guide{15,560 $\rightarrow$ 9,693 $\rightarrow$ 7,425 participants; how the labels of the three conditions are defined.}
+The survey cycle has 15,560 participants, and 9,693 of them are 18 years or older. We kept the adults who have a value for blood pressure, BMI, total cholesterol, HDL cholesterol and HbA1c, and who answered the questions about smoking and about a doctor's diagnosis of the three conditions. This left 7,425 participants. Blood pressure is the mean of up to three readings.
+
+Each participant has three yes/no labels:
+\begin{itemize}
+\item \textbf{Hypertension}: a doctor has told the participant that they have high blood pressure.
+\item \textbf{High cholesterol}: a doctor has told the participant that they have high cholesterol.
+\item \textbf{Diabetes}: a doctor has told the participant that they have diabetes, or HbA1c is at least 6.5\%, or fasting glucose, when it was measured, is at least 126~mg/dL.
+\end{itemize}
+
+The positive rates are 37.0\% for hypertension, 35.1\% for high cholesterol and 19.4\% for diabetes. The hypertension label is missing for 11 participants and the high cholesterol label for 48. Two of the labels depend only on what participants reported, so people who have a condition but were never diagnosed are counted as negative.
 
 \subsection{Features and Preprocessing}
-\guide{12 features, missing values, train/validation/test split of 5,197/1,114/1,114.}
+The models use twelve features that a user can type into a form: age, sex, BMI, systolic and diastolic blood pressure, waist circumference, HDL cholesterol, smoking history (at least 100 cigarettes in life), family history of diabetes and of heart attack, and vigorous and moderate recreational activity. We split the participants into 5,197 for training, 1,114 for validation and 1,114 for testing (70/15/15). The training part was separated with stratification on the combination of the three labels.
+
+Some answers are missing. In the training data, waist circumference is missing for 2.0\% of the participants, family history of diabetes for 5.8\% and family history of heart attack for 6.6\%. We did not fill in these values, because CatBoost can handle missing values directly. The application does the same when a user leaves an optional field empty.
+
+Variables that define a label must not be used as inputs. We checked this with five-fold cross-validation on the training data, using XGBoost~\cite{chen2016xgboost}. When HbA1c and glucose are added, the area under the ROC curve (AUC) for diabetes rises from 0.824 to 0.970. This gain is not real, because these two values are part of the diabetes label. We therefore left them out. We also left out total cholesterol, which raises the AUC for high cholesterol from 0.765 to 0.780.
+
+We compared feature sets in the same way. Adding the family history and recreational activity questions to the other eight features raises the AUC for diabetes from 0.796 to 0.824. The change is smaller for hypertension (0.808 to 0.813) and for high cholesterol (0.761 to 0.765).
 
 \subsection{CatBoost Training}
-\guide{Three binary models (500 iterations, depth 4); close with one paragraph on the ONNX export (about 0.7 MB).}
+We compared five types of models on the twelve features (Table~\ref{tab:models}). The results are very close, with a difference of at most 0.006 for each condition. We chose CatBoost~\cite{prokhorenkova2018catboost} because it accepts missing values and can be exported to ONNX, not because it has a higher AUC.
+
+\begin{table}[H]
+\caption{Model comparison on the training data (AUC, five-fold cross-validation).}
+\label{tab:models}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Condition & Logistic reg. & Random forest & XGBoost & LightGBM~\cite{ke2017lightgbm} & CatBoost\\
+\midrule
+Hypertension & 0.810 & 0.810 & 0.813 & 0.811 & 0.812\\
+Diabetes & 0.822 & 0.818 & 0.824 & 0.820 & 0.821\\
+High cholesterol & 0.764 & 0.763 & 0.765 & 0.766 & 0.764\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We trained one binary model for each condition, because one person can have more than one condition. The three probabilities are separate and do not add up to one. All models use 500 iterations, a learning rate of 0.05 and a tree depth of 4. Each model was trained on the training participants who have that label: 5,192 for hypertension, 5,197 for diabetes and 5,167 for high cholesterol.
+
+The final models were exported to ONNX so that they can run without the CatBoost library. Each file is about 0.7~MB. On the test data, the ONNX and CatBoost probabilities differ by at most $2\times10^{-7}$.
 
 \subsection{Results}
-\guide{Test AUC of 0.837/0.831/0.754, calibration, feature importance.}
+Table~\ref{tab:test} shows the results on the test data. The AUC is 0.837 for hypertension, 0.831 for diabetes and 0.754 for high cholesterol, with a mean of 0.807. High cholesterol is the most difficult of the three conditions. As a simple comparison, the rule ``blood pressure of at least 140/90'' reaches an AUC of only 0.641 for hypertension.
+
+\begin{table}[H]
+\caption{Results of the CatBoost models on the test data. The 95\% confidence intervals (CI) come from 1,000 bootstrap samples. PR-AUC: area under the precision-recall curve; ECE: expected calibration error.}
+\label{tab:test}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Condition & Positive rate & AUC (95\% CI) & PR-AUC & Brier score & ECE\\
+\midrule
+Hypertension & 0.381 & 0.837 (0.813--0.858) & 0.729 & 0.160 & 0.027\\
+Diabetes & 0.199 & 0.831 (0.804--0.855) & 0.536 & 0.123 & 0.026\\
+High cholesterol & 0.350 & 0.754 (0.726--0.783) & 0.582 & 0.189 & 0.044\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The card shows the probability to the user, so the probability should agree with the observed rate. The ECE is below 0.05 for all three conditions. The calibration slope is 1.050 for hypertension, 0.906 for diabetes and 0.816 for high cholesterol, where 1 is ideal. A slope below 1 means that the probabilities are somewhat too extreme. We also tried Platt scaling and isotonic regression. They changed the Brier score by at most 0.001 and lowered the ECE only for diabetes and high cholesterol, so we kept the original probabilities.

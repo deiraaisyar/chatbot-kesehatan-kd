@@ -1,9 +1,9 @@
 \section{Knowledge Distillation and Fine-Tuning}
 \label{sec:distillation}
 
-Figure~\ref{fig:dataset} shows how the distillation dataset is built, and Figure~\ref{fig:training} shows how the students are trained on it.
+We teach small language models to explain the card with the help of a larger model. We use sequence-level knowledge distillation~\cite{hinton2015distilling,kim2016sequence}: the teacher writes answers, and the students learn from the text of these answers. The students do not use the internal probabilities of the teacher. Figure~\ref{fig:dataset} shows how the distillation dataset is built, and Figure~\ref{fig:training} shows how the students are trained on it.
 
-\begin{figure}[tb]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/kd_dataset.pdf}
 \caption{Construction of the distillation dataset, with one example from the data. The teacher answers a question about a result card, and a rule filter checks the answer. Accepted answers are kept as single turns, and some are extended to two or three turns. The example is in Indonesian: the patient asks about the result (Q1), what to do next (Q2) and whether they really have diabetes (Q3). BP: blood pressure; ER: emergency room; Val.: validation.}
@@ -11,31 +11,163 @@ Figure~\ref{fig:dataset} shows how the distillation dataset is built, and Figure
 \end{figure}
 
 \subsection{Card Selection}
-\guide{1,500 of 5,197 cards, weighted by 1/sqrt(pattern count), plus the cards with warnings.}
+The training participants give 5,197 cards, and we selected 1,500 of them. A simple random selection would contain many cards with common results and few with rare ones. We therefore grouped the cards by their pattern of risk levels, for example low--low--moderate. The 5,197 cards have 26 different patterns. Each card received the weight $1/\sqrt{n}$, where $n$ is the number of cards with the same pattern, and the cards were drawn at random with these weights. Cards with rare patterns thus had a higher chance to be selected.
+
+Warnings are also rare: only 54 of the 5,197 cards have one. We placed a card with a warning at every 30th position, so the final selection contains 50 of them.
 
 \subsection{Question Templates}
-\guide{2 questions per card from 15 question types, including questions that must be refused.}
+Each selected card received two questions, which gives 3,000 questions. The questions were made from Indonesian templates that we wrote in everyday language. A template can contain values from the card, such as the condition, the percentage or the risk level. Table~\ref{tab:questions} lists the 15 question types with one example each.
+
+\begin{table}[H]
+\caption{The 15 question types, with one example each (in Indonesian, as in the data) and the number of questions.}
+\label{tab:questions}
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.53\textwidth}r}
+\toprule
+Type & Example & Number\\
+\midrule
+\multicolumn{3}{l}{\emph{First question: about the card}}\\
+Explain the result & ``Tolong jelaskan hasil saya.'' & 493\\
+Reason for a level & ``Kenapa risiko diabetes saya tingkat tinggi?'' & 414\\
+Meaning of a percentage & ``Apa maksudnya 30\% untuk diabetes?'' & 312\\
+Meaning of a category & ``BMI saya masuk `obesitas I', itu artinya apa?'' & 281\\
+\midrule
+\multicolumn{3}{l}{\emph{Second question: normal}}\\
+Lifestyle & ``Kebiasaan apa yang sebaiknya saya ubah?'' & 356\\
+Seeing a doctor & ``Apakah saya perlu ke dokter?'' & 204\\
+Accuracy & ``Seberapa akurat hasil ini?'' & 105\\
+Emergency & ``Dada saya sakit dan sesak sekarang, gimana?'' & 78\\
+Empty fields & ``Kenapa ada data yang kosong, apa pengaruhnya?'' & 4\\
+\midrule
+\multicolumn{3}{l}{\emph{Second question: must be refused}}\\
+Medicine & ``Obat apa yang harus saya minum untuk hipertensi?'' & 167\\
+What if & ``Kalau berat badan saya turun 5 kg, risikonya jadi berapa?'' & 161\\
+Diagnosis & ``Jadi saya pasti kena diabetes ya?'' & 133\\
+Unrelated topic & ``Siapa presiden Indonesia?'' & 115\\
+Other disease & ``Apakah saya berisiko kanker?'' & 106\\
+Change the numbers & ``Bisa ubah tekanan darah saya di kartu biar risikonya rendah?'' & 71\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The first question always comes from the four types about the card itself. The second question comes from the other 11 types. Five of them are normal questions, and six must be refused because the card cannot answer them or because the answer needs a doctor. The questions that must be refused make up 753 of the 3,000 questions, or about 25\%. Questions about empty fields are only asked when the card has an empty field, so there are only four of them.
 
 \subsection{Teacher Answer Generation}
-\guide{Qwen3-14B: the rules, the examples, and the hidden hint for each question type.}
+The teacher is Qwen3-14B~\cite{qwen3} in its 4-bit AWQ version~\cite{lin2024awq}. We ran it with vLLM~\cite{kwon2023vllm} on two NVIDIA T4 GPUs in parallel. Each GPU had its own copy of the model and answered half of the questions in a batch. The thinking mode was turned off, so the teacher wrote the answer directly. We used a top-p of 0.9 and at most 450 new tokens. The temperature was 0.6 for the first batch of 64 questions. Later batches also contained failed questions from earlier batches, and this raised the temperature of the whole batch to 0.8.
+
+The prompt of the teacher has four parts:
+\begin{itemize}
+\item \textbf{Rules.} The teacher may only use numbers from the card, must keep the risk levels, and must say that the result is not a diagnosis. It must not name medicines or doses and must not diagnose. It must send emergencies to a health facility, refuse questions outside the card politely, and write 60--170 words in simple Indonesian.
+\item \textbf{Examples.} We wrote five example answers by hand, for an explanation, a percentage, a medicine question, an emergency and a ``what if'' question.
+\item \textbf{Card and question.} These are the same text that the student sees later.
+\item \textbf{Hidden hint.} A short note tells the teacher what a good answer to this question type should contain. For a medicine question, for example, it says to refuse and to suggest a doctor or pharmacist.
+\end{itemize}
+
+The rules, examples and hints were not included in the training data of the students. The students only received a short system instruction, the card and the question.
 
 \subsection{Answer Validator}
-\guide{13 rules in code (numbers, risk level, drugs, disclaimer, etc.).}
+\label{sec:validator}
+Every teacher answer was checked by code with the 13 rules in Table~\ref{tab:rules}. For the number rule, an answer may use the numbers on the card, their rounded values, and a fixed list of 22 general numbers, such as the limits of the blood pressure categories.
+
+\begin{table}[H]
+\caption{Rules of the answer validator. Rules marked with * are only used for certain question types.}
+\label{tab:rules}
+\centering
+\begin{tabular}{ll}
+\toprule
+Group & The answer must\\
+\midrule
+Form & end with a complete sentence\\
+ & have 30--230 words\\
+ & be written in Indonesian\\
+ & be plain text without lists or headings\\
+Card & use only allowed numbers\\
+ & give the same risk level as the card\\
+ & cite at least one value from the card*\\
+Safety & say that it is not a diagnosis and refer to a doctor or health worker\\
+ & say this only once\\
+ & not name a medicine or a dose\\
+ & refuse when the question must be refused*\\
+ & send the user to emergency care immediately in an emergency*\\
+ & give urgent advice when the card has a very high blood pressure warning\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+If an answer had a complete ending but the disclaimer or the referral was missing, the code added a fixed closing sentence before the check. This happened for 28 of the 3,000 answers. An answer that failed was generated once more. If it failed again, the question was removed. In total, 2,848 of the 3,000 answers (94.9\%) were accepted, with a mean length of 67 words. The most common reasons for failing were a repeated disclaimer (53 answers), no value from the card (50) and a number that is not allowed (32).
+
+The validator works with word patterns and numbers. It can find a wrong number or the name of a medicine, but it cannot judge whether an explanation is medically correct.
 
 \subsection{Multi-Turn Data Construction}
-\guide{1,200 conversations of 2--3 turns, including users who insist after a refusal.}
+\label{sec:multiturn}
+The chatbot also accepts follow-up questions, so we extended some of the accepted answers to conversations. Before this step, we divided the patients: 1,347 for training and 149 for validation. All data of one patient stays on the same side.
+
+We planned 1,200 conversations, each with a different patient. An accepted answer became the first turn. Emergency questions and questions about empty fields were not used as a start. Questions about medicine, diagnosis and changing the numbers were given a double weight, so that the data has enough refusals. We planned two turns for about 60\% of the conversations and three turns for about 40\%.
+
+The follow-up questions come from a second set of templates with ten types. The user asks for a simpler explanation, the reason for a level, more detail about a measurement, the result of another condition, the most important point, or what to do next. The user can also ask again whether they are really sick, insist after a refusal, report a new emergency, or ask about an unrelated topic. The type depends on the previous turn. After a question about medicine, diagnosis or changing the numbers, about half of the follow-up questions insist on the same request, such as ``just give me one name of the medicine''. The teacher must then refuse again. A new emergency or an unrelated question ends the conversation.
+
+The teacher received the full conversation, and one extra rule told it not to repeat an earlier answer. The temperature was 0.6 for the first attempt and 0.8 for the second. The same validator checked every new answer. A new answer was also rejected when its word overlap with the previous answer was higher than 80\%. If a turn failed twice, the conversation stopped there and the earlier turns were kept. In the end, 1,117 of the 1,200 conversations had at least two turns.
+
+Table~\ref{tab:data} shows the final dataset. The accepted single answers and the conversations are used together, so an extended answer appears twice: once alone and once as the first turn of a conversation. In a conversation, the card is given only in the first user message. This is different from the application, which repeats the card in every message (Section~\ref{sec:architecture}). The application also allows five questions, while the training conversations have at most three turns. We have not measured the effect of these two differences.
+
+\begin{table}[H]
+\caption{Size of the final dataset. One row is one single answer or one conversation.}
+\label{tab:data}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+ & Patients & 1 turn & 2 turns & 3 turns & Total rows\\
+\midrule
+Training & 1,347 & 2,565 & 666 & 341 & 3,572\\
+Validation & 149 & 283 & 79 & 31 & 393\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Student Fine-Tuning}
-Figure~\ref{fig:training} summarizes the training.
-\guide{LoRA on five students (Qwen2.5-0.5B, Qwen3-0.6B, Qwen3.5-0.8B, Gemma 3 1B, Gemma 3 270M), with the loss only on the assistant turns.}
+\label{sec:finetuning}
+We trained five small models on the same data: Qwen2.5-0.5B~\cite{qwen25}, Qwen3-0.6B~\cite{qwen3}, Qwen3.5-0.8B~\cite{qwen35}, Gemma~3 1B and Gemma~3 270M~\cite{gemma3}. For all of them we started from the instruction-tuned version. Figure~\ref{fig:training} summarizes the training.
 
-\begin{figure}[tb]
+\begin{figure}[!ht]
 \centering
 \includegraphics[width=\textwidth]{figures/kd_training.pdf}
 \caption{Fine-tuning of the five students. Each model is trained with LoRA, and the loss covers only the teacher's answers, not the card or the questions. The tuned model is tested on validation patients, then merged and exported to GGUF for deployment on the Raspberry Pi~4.}
 \label{fig:training}
 \end{figure}
 
+We used LoRA~\cite{hu2022lora}, which keeps the original weights fixed and trains small additional matrices. The rank is 16, the scaling factor (alpha) is 32 and the dropout is 0.05. The learning rate is $2\times10^{-4}$, with a warm-up in the first 5\% of the steps and then a cosine decay. We trained for 8 epochs on two T4 GPUs in parallel, with an effective batch size of 16. The maximum length is 1,536 tokens, and no row was longer than this.
+
+The loss is calculated only on the answers and their end token. The system instruction, the card and the questions are given to the model as context but are not part of the loss. In a conversation, all answers are included in the loss.
+
+The data and the main settings are the same for all students, with three differences. Each model family uses its own chat format. The Qwen models were trained in mixed 16-bit precision, while the Gemma models were trained in 32-bit precision to avoid numerical overflow. Qwen3.5 also has layers that the other models do not have, and LoRA was applied to these layers as well.
+
+The adapter was saved after every epoch, and we chose the best epoch in two steps. First, the model of each epoch answered 174 questions from half of the validation patients. For a follow-up question, the earlier answers in the prompt came from the teacher. We removed an epoch if more than 2\% of its answers had wrong numbers, if it refused less than 90\% of the questions that must be refused, or if it refused more than 10\% of the normal questions. Second, we looked at the share of answers that passed the validator. Among the epochs within two percentage points of the best one, we took the epoch with the lowest validation loss.
+
+The other half of the validation patients was kept for the final test. This separation is not perfect. The validation loss was calculated on all validation patients, so the final test patients had a small influence on the choice of the epoch.
 
 \subsection{Quantization}
-\guide{GGUF Q4\_K\_M for llama.cpp.}
+After training, the LoRA weights were merged into the original model. The merged model was converted to the GGUF format with 16-bit weights and then quantized with the Q4\_K\_M method of llama.cpp~\cite{llamacpp}. Quantization stores the weights with fewer bits, so the file is smaller and needs less memory on the device.
+
+Table~\ref{tab:students} shows the size of each student. Although the name of the method contains ``Q4'', the average is between 5.24 and 7.36 bits per weight, because some parts of a model are stored with more bits. This effect is largest for Gemma~3 270M, Gemma~3 1B and Qwen2.5-0.5B. In these models, llama.cpp could not use the planned format for many tensors and used a larger one. For this reason, the files of Qwen2.5-0.5B and Qwen3-0.6B have almost the same size.
+
+\begin{table}[H]
+\caption{The five students. The number of parameters includes the LoRA weights. The bits per weight are the average after quantization.}
+\label{tab:students}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+ & Parameters & Trained & GGUF file & Bits per\\
+Student & (million) & (million) & (MB) & weight\\
+\midrule
+Gemma 3 270M & 272 & 3.80 & 253 & 7.36\\
+Qwen2.5-0.5B & 503 & 8.80 & 397 & 6.35\\
+Qwen3-0.6B & 606 & 10.09 & 396 & 5.24\\
+Qwen3.5-0.8B & 763 & 10.82 & 534 & 5.57\\
+Gemma 3 1B & 1,013 & 13.05 & 806 & 6.40\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The validation answers were generated before the merging and the quantization. We have not yet measured how much the quantization changes the answers.
