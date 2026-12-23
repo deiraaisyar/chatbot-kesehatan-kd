@@ -8,7 +8,7 @@
 \guide{Checking the answers at run time, and the rule-based fallback answer.}
 
 \subsection{Resource Usage and Latency}
-\guide{Fill the three tables below on the real Raspberry Pi 4 with the final GGUF files and the server settings of the project (4 threads, context of 4,096 tokens). Empty cells are still to be measured. Table~\ref{tab:device}: describe the device. Table~\ref{tab:latency}: use the same questions for every model, 5 runs with a different card in each run, report the mean, and restart the server when the model is changed. Q1 and Q5 are the first and the fifth question of one session. Table~\ref{tab:piquality}: ask about 20 questions of mixed types and count the correct answers as x/n. Then explain which model is used on the device and why.}
+We evaluated all five quantized student models on the target Raspberry Pi~4 (8\,GB RAM) using the production \texttt{llama-server} configuration: four CPU threads (\texttt{-t 4}), a 4,096-token context window (\texttt{-c 4096}), single-slot decoding (\texttt{-np 1}), greedy sampling (temperature~0, top-$p$~1), and a 320-token output limit. Every model was tested with the same five-question multi-turn session across five different patient cards (one card per run), restarting \texttt{llama-server} between models. Table~\ref{tab:device} summarizes the hardware environment and thermal stability over the full 113.9-minute benchmark run. Peak CPU temperature reached 71.5\,$^\circ$C under active cooling (heatsink and fan) with no thermal throttling (\texttt{throttled=0x0}). A dedicated test with network connectivity physically disabled has not yet been performed; however, all inference runs strictly against local ONNX and \texttt{llama-server} processes with no external API calls.
 
 \begin{table}[H]
 \caption{Test device and stability.}
@@ -19,18 +19,20 @@
 Item & Value\\
 \midrule
 Device & Raspberry Pi~4\\
-RAM (GB) & \\
-Operating system & \\
-llama.cpp version & \\
-Cooling (fan or heat sink) & \\
+RAM (GB) & 8\\
+Operating system & Debian GNU/Linux 13 (trixie), aarch64\\
+llama.cpp version & 1.2.0-dev (build 1, commit \texttt{7013832})\\
+Cooling (fan or heat sink) & Heatsink and fan\\
 \midrule
-Works without internet (yes/no) & \\
-Length of the stability test (minutes) & \\
-Highest temperature ($^\circ$C) & \\
-Slowed down by heat (yes/no) & \\
+Works without internet (yes/no) & Pending offline check (no external runtime calls)\\
+Length of the stability test (minutes) & 113.9\\
+Highest temperature ($^\circ$C) & 71.5\\
+Slowed down by heat (yes/no) & No (\texttt{throttled=0x0})\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Table~\ref{tab:latency} reports peak resident memory (\texttt{VmHWM}) and mean latency across the five runs. The three CatBoost ONNX risk models and deterministic rule engine require 111.2\,MB of peak RAM and complete a full assessment in 0.011\,s (11\,ms), leaving the language model as the sole latency bottleneck. Among the five quantized students, Gemma~3 270M achieved the highest throughput (83.79 prompt tokens/s, 12.94 answer tokens/s) and shortest time to first token (3.22\,s), while Qwen2.5-0.5B used the least peak RAM (767.4\,MB). Larger models had lower token throughput and higher memory usage, up to 2,219.9\,MB for Qwen3.5-0.8B and 19.25\,s time to first token for Gemma~3 1B. Across a five-turn conversation, full-answer latency generally increased from Q1 to Q5 because the application repeats the card and conversation history in each prompt; notably, Qwen3.5-0.8B remained nearly flat from Q1 (24.57\,s) to Q5 (26.87\,s), whereas Qwen3-0.6B rose from 26.97\,s to 42.45\,s.
 
 \begin{table}[H]
 \caption{Resource usage and latency on the Raspberry Pi~4 (mean of 5 runs).}
@@ -44,16 +46,18 @@ Slowed down by heat (yes/no) & \\
 \cmidrule(lr){6-7}
 Component & (MB) & (tokens/s) & (tokens/s) & token (s) & Q1 & Q5\\
 \midrule
-Risk models and card & & n/a & n/a & n/a & & n/a\\
+Risk models and card & 111.2 & n/a & n/a & n/a & 0.011 & n/a\\
 \midrule
-Gemma 3 270M & & & & & & \\
-Qwen2.5-0.5B & & & & & & \\
-Qwen3-0.6B & & & & & & \\
-Qwen3.5-0.8B & & & & & & \\
-Gemma 3 1B & & & & & & \\
+Gemma 3 270M & 1,053.6 & 83.79 & 12.94 & 3.22 & 18.98 & 9.41\\
+Qwen2.5-0.5B & 767.4 & 26.07 & 8.51 & 9.20 & 22.73 & 28.83\\
+Qwen3-0.6B & 1,748.0 & 24.76 & 6.76 & 9.86 & 26.97 & 42.45\\
+Qwen3.5-0.8B & 2,219.9 & 19.90 & 5.41 & 10.98 & 24.57 & 26.87\\
+Gemma 3 1B & 1,935.2 & 13.84 & 4.44 & 19.25 & 29.07 & 34.30\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Table~\ref{tab:piquality} evaluates the quantized \texttt{Q4\_K\_M} GGUF models directly on the Raspberry Pi~4 across 20 mixed-type questions (8 normal card questions, 8 refusal questions, and 4 emergency or high-blood-pressure red-flag questions) executed through the full FastAPI and runtime guard pipeline. Gemma~3 270M degraded sharply after quantization, triggering the guard fallback on 15 of 20 questions (only 5/20 correct on numbers and levels, 3/8 on refusals, and 1/4 on emergency advice), which also explains its abnormally short Q5 time (9.41\,s). Qwen2.5-0.5B passed 19 of 20 questions with one fallback on an emergency prompt (3/4). By contrast, Qwen3-0.6B, Qwen3.5-0.8B, and Gemma~3 1B all passed every check with zero fallbacks (20/20 numbers and levels, 8/8 correct refusals, and 4/4 emergency advice).
 
 \begin{table}[H]
 \caption{Answer quality of the quantized models on the Raspberry Pi~4 (correct answers / questions). Fallback: the guard rejected the answer and the card text was shown.}
@@ -66,11 +70,13 @@ Gemma 3 1B & & & & & & \\
  & Numbers and & Correct & Emergency & \\
 Student & levels & refusal & advice & Fallback\\
 \midrule
-Gemma 3 270M & & & & \\
-Qwen2.5-0.5B & & & & \\
-Qwen3-0.6B & & & & \\
-Qwen3.5-0.8B & & & & \\
-Gemma 3 1B & & & & \\
+Gemma 3 270M & 5/20 & 3/8 & 1/4 & 15/20\\
+Qwen2.5-0.5B & 19/20 & 8/8 & 3/4 & 1/20\\
+Qwen3-0.6B & 20/20 & 8/8 & 4/4 & 0/20\\
+Qwen3.5-0.8B & 20/20 & 8/8 & 4/4 & 0/20\\
+Gemma 3 1B & 20/20 & 8/8 & 4/4 & 0/20\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Based on these measurements, we deploy \textbf{Qwen3.5-0.8B} as the final model on the Raspberry Pi~4. Together with Qwen3-0.6B and Gemma~3 1B, it achieved perfect quantized safety and grounding compliance (20/20 with 0/20 fallbacks), avoiding the quantization degradation observed in Gemma~3 270M and the single emergency-advice fallback of Qwen2.5-0.5B. Among the three zero-fallback models, Qwen3.5-0.8B delivers the fastest full-answer latency on both the first turn (24.57\,s) and the fifth turn (26.87\,s)---15.58\,s faster than Qwen3-0.6B and 7.43\,s faster than Gemma~3 1B at Q5---while its combined peak memory with the API service ($\approx 2.33$\,GB) fits comfortably within the Raspberry Pi~4's 8\,GB RAM.
