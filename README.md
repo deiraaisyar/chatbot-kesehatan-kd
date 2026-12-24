@@ -33,7 +33,7 @@ Pass rate is the share of 197 validation answers that pass the rule-based valida
 
 Each model page contains the merged model, the LoRA adapter (`adapter/`), the GGUF for `llama.cpp` (`gguf/`) and the training and evaluation logs (`results/`).
 
-**Status:** the final student has not been chosen yet. The app still runs an earlier interim 0.5B student (see [Chat model used by the app](#chat-model-used-by-the-app)); the five students above have not been tested inside the app or on the Raspberry Pi yet.
+**Status:** the app uses **Qwen3.5-0.8B** (see [Chat model used by the app](#chat-model-used-by-the-app)). All five students were tested on the Raspberry Pi 4. Three of them passed all 20 test questions there, and Qwen3.5-0.8B needed the least time for a full answer among these three. The measurements are in section 8.3 of the [paper](docs/paper/).
 
 ## Repository structure
 
@@ -61,7 +61,7 @@ Each model page contains the merged model, the LoRA adapter (`adapter/`), the GG
    ```
    Linux or macOS:
    ```bash
-   HEALTH_API_TOKEN=dev-token CHAT_MULTI_TURN=0 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+   HEALTH_API_TOKEN=dev-token CHAT_MULTI_TURN=1 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
    ```
    Open `http://127.0.0.1:8000/` and enter the token `dev-token` on the Settings page (Pengaturan). The form and the result card work without a chat model. For the chat, also run `llama-server` with a GGUF on port 8080 (see [Chat model used by the app](#chat-model-used-by-the-app)).
 
@@ -98,18 +98,24 @@ The backend is in `app/`:
 
 ### Chat model used by the app
 
-The chat model is a Q4_K_M GGUF served by `llama-server` from [`slm/models/`](slm/models/). Use greedy decoding (`CHAT_TEMPERATURE=0`, `CHAT_TOP_P=1`) as in the model card. The dashboard allows up to five questions per assessment in one chat session. With `CHAT_MULTI_TURN=1` (the API default, for the five multi-turn students above) the model also sees the last two exchanges; with `0` each question is answered from the card alone, which is what the single-turn interim 0.5B student needs (`scripts/dev.ps1` sets `0`).
+The chat model is a Q4_K_M GGUF served by `llama-server` from [`slm/models/`](slm/models/). Use greedy decoding (`CHAT_TEMPERATURE=0`, `CHAT_TOP_P=1`) as in the model card. The dashboard allows up to five questions per assessment in one chat session. With `CHAT_MULTI_TURN=1` (the default, for the five multi-turn students above) the model also sees up to four earlier questions and answers of the session; with `0` each question is answered from the card alone.
 
-The GGUF is not committed. `scripts/fetch_chat_model.ps1` downloads the interim 0.5B student into `slm/models/` (it will be replaced by one of the five students in [Models and results](#models-and-results)):
+The app uses the multi-turn student **Qwen3.5-0.8B**. The GGUF (about 535 MB) is not committed. Download it into `slm/models/` with the script on Windows:
 
 ```powershell
 .\scripts\fetch_chat_model.ps1
 ```
 
-The script verifies the Hugging Face LFS SHA-256 (not the HTTP ETag):
+or with `curl` on Linux and macOS:
+
+```bash
+curl -L --fail -o slm/models/qwen3.5-0.8b-q4_k_m.gguf https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen3.5-0.8b-multiturn/resolve/main/gguf/qwen3.5-0.8b-q4_k_m.gguf
+```
+
+The script verifies the Hugging Face LFS SHA-256 (not the HTTP ETag). After `curl`, check it with `sha256sum`:
 
 ```text
-83df64b1ba663c26900df5a102ba511bd5e546bba2f5ee2d224c7bd74095c141
+7c495d2225537a77fa2eb76966b869ec5c2c3c968c62e7c49705e77b6fca2d65
 ```
 
 ---

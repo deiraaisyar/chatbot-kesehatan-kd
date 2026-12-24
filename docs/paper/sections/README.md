@@ -16,4 +16,3 @@ One LaTeX file per section, included from [`../main.tex`](../main.tex) in this o
 | `09-discussion.tex` | 9. Discussion and Limitations |
 | `10-conclusion.tex` | 10. Conclusion |
 
-A subsection that is not written yet has a `\guide{...}` note that says what to write there. Remove the note when the text is done.

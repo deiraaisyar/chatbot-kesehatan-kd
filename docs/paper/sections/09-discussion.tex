@@ -2,13 +2,27 @@
 \label{sec:discussion}
 
 \subsection{Key Findings}
-\guide{What worked and why.}
+Small language models can learn to explain the result card. Before fine-tuning, at most 9.1\% of the answers of each model passed the validator. After fine-tuning, it was between 89.8\% and 99.0\% (Table~\ref{tab:overall}). A larger model was not always better: Gemma~3 1B, the largest student, did not pass more answers than the three smaller Qwen students.
+
+We think that the division of work helped. The risk models calculate the percentages and fixed rules choose the levels, so the language model only has to explain them. In the 197 test answers of each Qwen student, we found no number that was not allowed and no wrong percentage for a condition. We did not test whether the division of work is the reason.
+
+For the risk models, the type of model made almost no difference (at most 0.006 in AUC). For diabetes, the input features were more important: the questions about family history and activity raised the AUC from 0.796 to 0.824. For the other two conditions, this gain was small.
+
+The system is also small enough for the Raspberry Pi~4. Qwen3.5-0.8B used about 2.2~GB of memory and needed about 27~seconds for the fifth answer of a session. This is slow for a chat.
 
 \subsection{Limitations}
-\guide{The validator does not judge medical correctness, the data come from the US, there is no clinical or Indonesian validation yet, and the questions come from templates.}
+\textbf{Risk models.} The models were trained and tested on American adults, and we did not use the survey weights. We do not know how accurate they are for Indonesian users. The labels for hypertension and high cholesterol depend on what the participants reported, so people who were never diagnosed are counted as not having the condition. The form also requires an HDL cholesterol value, so people without a recent blood test cannot use the system.
+
+\textbf{Chatbot evaluation.} The pass rate shows whether an answer follows our rules, not whether it is medically correct. The same rules were used to filter the training data. The rules also have gaps: they do not recognize a diagnosis, and they miss some wrong percentages (Section~\ref{sec:validator}). The questions come from templates that we wrote, and real users may ask in a different way. We tested at most three turns, although the application allows five. Each student was trained only once, so small differences between the students may be due to chance.
+
+\textbf{Test on the device.} The quality test on the Raspberry Pi has only 20 questions. It uses other questions than the main test, so it does not show the effect of quantization. The time of the first answer may be too low (Section~\ref{sec:deployment}). We have also not yet run the system with the network switched off.
 
 \subsection{Ethical Considerations}
-\guide{Not a diagnosis, limited refusals, offline privacy, public NHANES data, population bias, training data not yet reviewed by a doctor.}
+The system is for health education and does not give a diagnosis. The main danger is that a user trusts the result too much. A low level does not mean that the user is healthy: in our validation and test data, 6.2\% of the people with a low level for hypertension had this condition. For high cholesterol, it was 10.7\%. For this reason, every card has a disclaimer and advises the user to see a doctor or health worker. The risk may also be too high or too low for Indonesian users, because the models learned from another population.
+
+The answers can still be wrong. No doctor has reviewed the training answers. When the application is running, the guard does not check whether the model refuses a question about medicine or gives the right advice for a symptom such as chest pain, because it does not know the type of the question. The guard also does not recognize a diagnosis. These behaviors depend on the model alone, so the chatbot should not be used in an emergency.
+
+The health values and the chat are processed on the device and kept only in memory. However, the connection between the browser and the Raspberry Pi is not encrypted, so the system should only be used on a trusted network. The training data come from the public NHANES survey.
 
 \subsection{Future Work}
-\guide{Review by doctors, Indonesian data, a better validator.}
+The most important next step is a review by doctors, both of the teacher's answers and of the answers of the final model. The risk models should then be tested on Indonesian data. The validator also needs new rules. For example, it should find a stated diagnosis and compare each percentage with the right condition. It also did not find answers that describe the risk as something in the future (Section~\ref{sec:examples}). Finally, the system should be tested without a network and with real users, and each student should be compared before and after quantization on the same questions.

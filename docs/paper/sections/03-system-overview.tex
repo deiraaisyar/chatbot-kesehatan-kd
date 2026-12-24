@@ -2,16 +2,25 @@
 \label{sec:overview}
 
 \subsection{Design Requirements}
-\guide{Works offline, protects privacy, gives safe answers.}
+\label{sec:requirements}
+The system is made for people without medical training, so it must explain the result in simple Indonesian. We also set three requirements:
+\begin{itemize}
+\item \textbf{Local processing.} The system must work without an internet connection. The dashboard, the risk models, the rules and the language model are all stored on the device.
+\item \textbf{Privacy.} Health values are sensitive data. They are sent only from the browser to the device over the local network, and they are kept only in memory and not saved to disk.
+\item \textbf{Safe answers.} The chatbot must not give a diagnosis or name a medicine, and it must refer the user to a doctor or health worker. It must also use the same numbers and risk levels as the result card.
+\end{itemize}
 
 \subsection{Hardware Constraints}
-\guide{CPU and RAM of the Raspberry Pi 4 (our documents disagree on 2 GB or 8 GB of RAM, so check the real device).}
+\label{sec:hardware}
+We use a Raspberry Pi~4 with 8~GB of RAM. It has four CPU cores, and all models run on the CPU. The three risk models are small (about 0.7~MB each), so the language model is the main limit.
+
+This limit affected several choices. We only used language models with about one billion parameters or fewer. We quantized them, which gives files between 253 and 806~MB (Table~\ref{tab:students}). An answer has at most 320 tokens, and the server handles one question at a time. Finally, the system does not generate an answer again when it fails the check, because the user would have to wait twice. Section~\ref{sec:deployment} reports the memory use and the response time.
 
 \subsection{Architecture and Data Flow}
 \label{sec:architecture}
-Figure~\ref{fig:overview} shows the data flow from the form to the checked answer. The user enters twelve health values in a web dashboard. Six of them are required: age, sex, body mass index (BMI), systolic and diastolic blood pressure, and HDL cholesterol. The other six can be left empty.
+Figure~\ref{fig:overview} shows the data flow from the form to the checked answer. The user enters twelve health values in a web dashboard. Six of them are required: age, sex, body mass index (BMI), systolic and diastolic blood pressure, and high-density lipoprotein (HDL) cholesterol. The other six can be left empty.
 
-\begin{figure}[H]
+\begin{figure}[!ht]
 \centering
 \includegraphics[width=\textwidth]{figures/flow_overview.pdf}
 \caption{System overview. Three CatBoost models estimate the risk of hypertension, diabetes and high cholesterol (high chol.) as percentages, and fixed rules combine them with the form values into a result card. The student model explains the card, and a guard checks each answer before it is shown. The conversation, in Indonesian, is illustrative: the user asks for an explanation (Q1), the reason for a moderate level (Q2) and a prescription (Q3), which is refused.}
@@ -22,4 +31,4 @@ A FastAPI service receives the values and runs three CatBoost models with ONNX R
 
 When the user asks a question, the service sends it to the student model, which runs in a llama.cpp server~\cite{llamacpp}. The prompt contains a short system instruction, up to four earlier questions with their answers, and the new question. The card is repeated in every user message. One session allows five questions. The model uses greedy decoding (temperature 0) and writes at most 320 tokens.
 
-A guard checks each answer before it is shown. It uses the same code rules as the answer validator in Section~\ref{sec:validator}. However, the service does not know the type of a free question, so the three rules that need the question type are not applied: citing a card value, refusing, and giving emergency advice. If an answer fails the check, the service does not ask the model again. It shows the card text and the disclaimer instead.
+A guard checks each answer before it is shown. It uses the same code rules as the answer validator in Section~\ref{sec:validator}. However, the service does not know the type of a free question, so the three rules that need the question type are not applied: citing a card value, refusing, and giving emergency advice. If an answer fails the check, the service does not ask the model again. It shows the card text and the disclaimer instead, and this text also becomes part of the history for the next question.

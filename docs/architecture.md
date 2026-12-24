@@ -49,7 +49,7 @@ The LLM never computes or changes numbers. It only reads the card.
 │          │ localhost only                                   │
 │          ▼                                                  │
 │  llama-server 127.0.0.1:8080                                │
-│   └─ Qwen2.5-0.5B student, Q4_K_M GGUF                      │
+│   └─ Qwen3.5-0.8B student, Q4_K_M GGUF                      │
 │                                                             │
 │  systemd: health-api.service + llama.service                │
 └─────────────────────────────────────────────────────────────┘
@@ -77,7 +77,7 @@ flowchart TB
         Guard["Runtime guard<br/>numbers, levels, disclaimer, drugs"]
         Chat["Chat orchestrator<br/>session history + prompt"]
         Store["In-memory stores<br/>assessments + sessions"]
-        Llama["llama-server :8080<br/>Qwen2.5-0.5B Q4_K_M GGUF"]
+        Llama["llama-server :8080<br/>Qwen3.5-0.8B Q4_K_M GGUF"]
     end
 
     UI -->|"POST /v1/assessments"| API
@@ -110,7 +110,7 @@ flowchart TB
 | `AssessmentStore` | Pi | Keeps cards in memory with a 2-hour TTL |
 | `SessionStore` | Pi | Keeps chat turns in memory with a 30-minute TTL |
 | `LlamaChat` | Pi | Calls the local llama.cpp OpenAI-compatible endpoint |
-| `llama-server` | Pi | Runs the Qwen2.5-0.5B GGUF and applies the chat template |
+| `llama-server` | Pi | Runs the Qwen3.5-0.8B GGUF and applies the chat template |
 | `guard.py` | Pi | Rejects unsafe or inconsistent LLM answers; provides a fallback |
 | StaticFiles | Pi | Serves `dashboard/dist` at `/` |
 
@@ -232,25 +232,25 @@ The rule engine is the only component allowed to turn numbers into risk levels a
 
 ## 7. Chatbot-model deployment
 
-The student is a fine-tuned Qwen2.5-0.5B model published at:
+The student is a fine-tuned Qwen3.5-0.8B model published at:
 
 ```text
-https://huggingface.co/naiiaiai/chatbot-kesehatan-qwen2.5-0.5b
+https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen3.5-0.8b-multiturn
 ```
 
 Only the GGUF is deployed to the Pi:
 
 ```text
-slm/models/0.5B-q4_k_m.gguf
-size: 397,807,648 bytes
-SHA-256: 83df64b1ba663c26900df5a102ba511bd5e546bba2f5ee2d224c7bd74095c141
+slm/models/qwen3.5-0.8b-q4_k_m.gguf
+size: 534,699,616 bytes
+SHA-256: 7c495d2225537a77fa2eb76966b869ec5c2c3c968c62e7c49705e77b6fca2d65
 ```
 
 `llama-server` is built from llama.cpp and runs the GGUF:
 
 ```bash
 /opt/health/bin/llama-server \
-  -m /opt/health/slm/models/0.5B-q4_k_m.gguf \
+  -m /opt/health/slm/models/qwen3.5-0.8b-q4_k_m.gguf \
   -c 4096 \
   -t 4 \
   -np 1 \
@@ -291,16 +291,16 @@ The API defaults are set accordingly.
 
 ### Single-turn vs multi-turn
 
-The KD data is single-turn. The deployed default is:
+The KD data has single answers and multi-turn conversations. The default is:
 
 ```env
-CHAT_MULTI_TURN=0
-CHAT_MAX_TURNS=1
+CHAT_MULTI_TURN=1
+CHAT_MAX_TURNS=5
 ```
 
-The API can include previous turns, but the fine-tuned student has not been trained on multi-turn conversations. Enable multi-turn only after an A/B test, or retrain with multi-turn KD data.
+The API sends up to four earlier questions and answers of the session, together with the card, to the student. The five students in `slm/` were trained on conversations of two or three turns.
 
-The teacher model (Qwen2.5-14B) is **not** deployed. Only the student GGUF runs on the Pi.
+The teacher model (Qwen3-14B) is **not** deployed. Only the student GGUF runs on the Pi.
 
 ---
 
@@ -353,7 +353,7 @@ sequenceDiagram
   },
   "versions": {
     "risk": "catboost-2026.11",
-    "chat": "chatbot-kesehatan-qwen2.5-0.5b-q4km"
+    "chat": "chatbot-kesehatan-qwen3.5-0.8b-q4km"
   }
 }
 ```
@@ -392,7 +392,7 @@ sequenceDiagram
 
 - The first chat request creates a `session_id`.
 - The assessment must exist and not be expired.
-- The API defaults to one turn per chat session. The Pi dashboard starts a fresh session for each of up to five questions on the same assessment.
+- The API allows up to five turns per chat session (`CHAT_MAX_TURNS`). The dashboard sends the `session_id` with each follow-up question.
 - Session TTL is 30 minutes.
 - Chat requests are serialized with a lock; `llama-server` runs with `-np 1`.
 - If the LLM is unavailable, `/chat` returns `503 chat_unavailable`; assessment still works.
@@ -492,7 +492,7 @@ The token is kept in memory, not written to `localStorage`.
     meta.json
     risk_levels.json
   slm/models/
-    0.5B-q4_k_m.gguf
+    qwen3.5-0.8b-q4_k_m.gguf
   deploy/
     health-api.service
     llama.service
@@ -530,9 +530,9 @@ META_PATH=/opt/health/risk_model/models/meta.json
 RISK_LEVELS_PATH=/opt/health/risk_model/models/risk_levels.json
 DASHBOARD_DIR=/opt/health/dashboard/dist
 CHAT_BASE_URL=http://127.0.0.1:8080
-CHAT_MODEL_VERSION=chatbot-kesehatan-qwen2.5-0.5b-q4km
-CHAT_MULTI_TURN=0
-CHAT_MAX_TURNS=1
+CHAT_MODEL_VERSION=chatbot-kesehatan-qwen3.5-0.8b-q4km
+CHAT_MULTI_TURN=1
+CHAT_MAX_TURNS=5
 CHAT_MAX_TOKENS=320
 CHAT_TEMPERATURE=0
 CHAT_TOP_P=1
@@ -659,16 +659,16 @@ The hook does not solve captive portals, WPA-Enterprise, or client isolation. Us
 ### Why a small LLM?
 
 - The Pi 4 has no GPU.
-- Qwen2.5-0.5B Q4_K_M is small enough to run locally.
+- Qwen3.5-0.8B Q4_K_M (about 2.2 GB of RAM at its peak) is small enough to run locally.
 - The task is constrained: explain a card and refuse unsafe requests.
-- The model card reports 98.7% rule-based validation pass on 150 held-out patients, but this is not clinician review.
+- The student passes the rule-based validator on 99.0% of 197 validation answers, but this is not clinician review.
 
 ### Known limits
 
 - The risk labels are partly self-reported NHANES data; this is not a diagnostic system.
 - The training population is US adults; there is no Indonesian clinical validation.
-- The student is single-turn by default.
-- A real generated answer took about 39 seconds on the Pi 4 in testing.
+- The students were tested on conversations of up to three turns, although the application allows five.
+- On the Pi 4, a full answer took about 25 seconds for the first question and 27 seconds for the fifth (mean of 5 runs).
 - The guard checks format and safety, not medical correctness; review sample answers manually.
 
 ---
@@ -696,4 +696,4 @@ The hook does not solve captive portals, WPA-Enterprise, or client isolation. Us
 
 ## 18. One-sentence summary
 
-The browser-based dashboard sends 12 health values to FastAPI on the Pi; FastAPI runs three ONNX CatBoost models, converts the probabilities into a deterministic card, and optionally sends that card to a local llama.cpp Qwen2.5-0.5B model whose Indonesian answer is checked by a rule guard before it is returned over the LAN.
+The browser-based dashboard sends 12 health values to FastAPI on the Pi; FastAPI runs three ONNX CatBoost models, converts the probabilities into a deterministic card, and optionally sends that card to a local llama.cpp Qwen3.5-0.8B model whose Indonesian answer is checked by a rule guard before it is returned over the LAN.

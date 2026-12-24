@@ -3,10 +3,10 @@
 
 We teach small language models to explain the card with the help of a larger model. We use sequence-level knowledge distillation~\cite{hinton2015distilling,kim2016sequence}: the teacher writes answers, and the students learn from the text of these answers. The students do not use the internal probabilities of the teacher. Figure~\ref{fig:dataset} shows how the distillation dataset is built, and Figure~\ref{fig:training} shows how the students are trained on it.
 
-\begin{figure}[H]
+\begin{figure}[!ht]
 \centering
 \includegraphics[width=\textwidth]{figures/kd_dataset.pdf}
-\caption{Construction of the distillation dataset, with one example from the data. The teacher answers a question about a result card, and a rule filter checks the answer. Accepted answers are kept as single turns, and some are extended to two or three turns. The example is in Indonesian: the patient asks about the result (Q1), what to do next (Q2) and whether they really have diabetes (Q3). BP: blood pressure; ER: emergency room; Val.: validation.}
+\caption{Construction of the distillation dataset, with one example from the data. The teacher answers a question about a result card, and a rule filter (the answer validator in Section~\ref{sec:validator}) checks the answer. Accepted answers are kept as single turns, and some are extended to two or three turns. The example is in Indonesian: the patient asks about the result (Q1), what to do next (Q2) and whether they really have diabetes (Q3). BP: blood pressure; ER: emergency room; Val.: validation.}
 \label{fig:dataset}
 \end{figure}
 
@@ -18,7 +18,7 @@ Warnings are also rare: only 54 of the 5,197 cards have one. We placed a card wi
 \subsection{Question Templates}
 Each selected card received two questions, which gives 3,000 questions. The questions were made from Indonesian templates that we wrote in everyday language. A template can contain values from the card, such as the condition, the percentage or the risk level. Table~\ref{tab:questions} lists the 15 question types with one example each.
 
-\begin{table}[H]
+\begin{table}[!ht]
 \caption{The 15 question types, with one example each (in Indonesian, as in the data) and the number of questions.}
 \label{tab:questions}
 \centering
@@ -60,7 +60,7 @@ The teacher is Qwen3-14B~\cite{qwen3} in its 4-bit AWQ version~\cite{lin2024awq}
 The prompt of the teacher has four parts:
 \begin{itemize}
 \item \textbf{Rules.} The teacher may only use numbers from the card, must keep the risk levels, and must say that the result is not a diagnosis. It must not name medicines or doses and must not diagnose. It must send emergencies to a health facility, refuse questions outside the card politely, and write 60--170 words in simple Indonesian.
-\item \textbf{Examples.} We wrote five example answers by hand, for an explanation, a percentage, a medicine question, an emergency and a ``what if'' question.
+\item \textbf{Examples.} We wrote five example answers by hand, for an explanation, a percentage, a medicine question, an emergency and a ``what if'' question. For the follow-up questions, we used three of them and two short example conversations.
 \item \textbf{Card and question.} These are the same text that the student sees later.
 \item \textbf{Hidden hint.} A short note tells the teacher what a good answer to this question type should contain. For a medicine question, for example, it says to refuse and to suggest a doctor or pharmacist.
 \end{itemize}
@@ -100,11 +100,11 @@ Safety & say that it is not a diagnosis and refer to a doctor or health worker\\
 
 If an answer had a complete ending but the disclaimer or the referral was missing, the code added a fixed closing sentence before the check. This happened for 28 of the 3,000 answers. An answer that failed was generated once more. If it failed again, the question was removed. In total, 2,848 of the 3,000 answers (94.9\%) were accepted, with a mean length of 67 words. The most common reasons for failing were a repeated disclaimer (53 answers), no value from the card (50) and a number that is not allowed (32).
 
-The validator works with word patterns and numbers. It can find a wrong number or the name of a medicine, but it cannot judge whether an explanation is medically correct.
+The validator works with word patterns and numbers, so it has gaps. The number rule only checks whether a number is allowed. A wrong percentage can pass when it is one of the 22 general numbers, such as 50, or another number on the card. The validator also does not recognize a diagnosis. A sentence such as ``you surely have diabetes'' passes when the answer also says that the result is not a diagnosis. Finally, it cannot judge whether an explanation is medically correct.
 
 \subsection{Multi-Turn Data Construction}
 \label{sec:multiturn}
-The chatbot also accepts follow-up questions, so we extended some of the accepted answers to conversations. Before this step, we divided the patients: 1,347 for training and 149 for validation. All data of one patient stays on the same side.
+The chatbot also accepts follow-up questions, so we extended some of the accepted answers to conversations. Before this step, we divided the 1,496 patients with at least one accepted answer: 1,347 for training and 149 for validation. All data of one patient stays on the same side.
 
 We planned 1,200 conversations, each with a different patient. An accepted answer became the first turn. Emergency questions and questions about empty fields were not used as a start. Questions about medicine, diagnosis and changing the numbers were given a double weight, so that the data has enough refusals. We planned two turns for about 60\% of the conversations and three turns for about 40\%.
 
@@ -132,7 +132,7 @@ Validation & 149 & 283 & 79 & 31 & 393\\
 
 \subsection{Student Fine-Tuning}
 \label{sec:finetuning}
-We trained five small models on the same data: Qwen2.5-0.5B~\cite{qwen25}, Qwen3-0.6B~\cite{qwen3}, Qwen3.5-0.8B~\cite{qwen35}, Gemma~3 1B and Gemma~3 270M~\cite{gemma3}. For all of them we started from the instruction-tuned version. Figure~\ref{fig:training} summarizes the training.
+We trained five small models on the same data: Qwen2.5-0.5B~\cite{qwen25}, Qwen3-0.6B~\cite{qwen3}, Qwen3.5-0.8B~\cite{qwen35}, Gemma~3 1B~\cite{gemma3} and Gemma~3 270M~\cite{gemma3270m}. For all of them we started from the instruction-tuned version. Qwen3 and Qwen3.5 can write a reasoning text before the answer. We switched this off in training, in the test and in the exported models. Figure~\ref{fig:training} summarizes the training.
 
 \begin{figure}[!ht]
 \centering
@@ -168,9 +168,9 @@ Table~\ref{tab:students} shows the size of each student. Although the name of th
 Student & (million) & (million) & (MB) & weight\\
 \midrule
 Gemma 3 270M & 272 & 3.80 & 253 & 7.36\\
-Qwen2.5-0.5B & 503 & 8.80 & 397 & 6.35\\
-Qwen3-0.6B & 606 & 10.09 & 396 & 5.24\\
-Qwen3.5-0.8B & 763 & 10.82 & 534 & 5.57\\
+Qwen2.5-0.5B & 503 & 8.80 & 398 & 6.35\\
+Qwen3-0.6B & 606 & 10.09 & 397 & 5.24\\
+Qwen3.5-0.8B & 763 & 10.82 & 535 & 5.57\\
 Gemma 3 1B & 1,013 & 13.05 & 806 & 6.40\\
 \bottomrule
 \end{tabular}

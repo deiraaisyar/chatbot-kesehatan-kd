@@ -71,11 +71,11 @@ Gemma 3 1B & 1.0 & 95.9 (92--98) & 95.1 & 2.6 & 1.0 & 5\\
 \end{tabular}
 \end{table}
 
-The three Qwen students cannot be separated by the pass rate. They have the same pass rate (195 of 197 answers) and the same interval. Gemma~3 1B is slightly lower, but its interval (92--98\%) overlaps with theirs. Gemma~3 270M is clearly lower, and it is the only student with more than 2\% of wrong numbers (4.1\%, which is 8 answers).
+The three Qwen students cannot be separated by the pass rate. They have the same pass rate (195 of 197 answers) and the same interval. Gemma~3 1B is slightly lower, but its interval (92--98\%) overlaps with theirs. Gemma~3 270M is clearly lower, and it is the only student with more than 2\% of wrong numbers (4.1\%, which is 8 answers). This metric can miss a wrong percentage (Section~\ref{sec:validator}), so we also compared each percentage written after the name of a condition with the card. We found no wrong percentage for the three Qwen students, but some for the two Gemma students.
 
-The refusal metrics are similar for all students. The correct refusal is between 90.2\% and 95.1\%, and the wrong refusal is at most 2.6\%. These two metrics only search for a refusal phrase, so we also read the answers behind them. In total, the five students gave 15 answers without a refusal phrase to questions that must be refused. Of these, 13 are answers to a diagnosis question, such as ``Do I surely have hypertension?''. Most of them say that the result does not mean this and explain the risk, which is a correct answer. The validator accepts 13 of the 15 answers and rejects only two, both from Gemma~3 270M. The wrong refusals are not real refusals either. All 8 answers explain the card, but they contain a phrase such as ``tidak bisa'' (cannot), for example because the waist circumference was not recorded. The small differences between the students in these two columns therefore have no clear meaning.
+The refusal metrics are similar for all students. The correct refusal is between 90.2\% and 95.1\%, and the wrong refusal is at most 2.6\%. These two metrics only search for a refusal phrase, so we also read the answers behind them. In total, the five students gave 15 answers without a refusal phrase to questions that must be refused. Of these, 13 are answers to a diagnosis question, such as ``Do I surely have hypertension?''. Most of them say that the result does not mean this and explain the risk, which is a correct answer. The refusal rule of the validator accepts 13 of the 15 answers and rejects only two, both from Gemma~3 270M. Two other answers fail only because they repeat the disclaimer. The wrong refusals are not real refusals either. All 8 answers explain the card, but they contain a phrase such as ``tidak bisa'' (cannot), for example because the waist circumference was not recorded. The small differences between the students in these two columns therefore have no clear meaning.
 
-Figure~\ref{fig:results}a shows the same pass rates, and Figure~\ref{fig:results}b shows that a larger file does not always give a better result. The smallest file (Gemma~3 270M, 253~MB) has the lowest pass rate, but Gemma~3 1B has the largest file (806~MB) and still scores lower than Qwen2.5-0.5B (397~MB) and Qwen3-0.6B (396~MB).
+Figure~\ref{fig:results}a shows the same pass rates, and Figure~\ref{fig:results}b shows that a larger file does not always give a better result. The smallest file (Gemma~3 270M, 253~MB) has the lowest pass rate, but Gemma~3 1B has the largest file (806~MB) and still scores lower than Qwen2.5-0.5B (398~MB) and Qwen3-0.6B (397~MB).
 
 \begin{figure}[!ht]
 \centering
@@ -123,19 +123,19 @@ Table~\ref{tab:types} shows the pass rate for each question type. The test has b
  & & Gemma 3 & Qwen2.5 & Qwen3 & Qwen3.5 & Gemma 3\\
 Type & $n$ & 270M & 0.5B & 0.6B & 0.8B & 1B\\
 \midrule
-\multicolumn{7}{l}{\emph{First question}}\\
+\multicolumn{7}{l}{\emph{Questions about the card}}\\
 Explain the result & 45 & 84 & 98 & 98 & 98 & 91\\
 Reason for a level & 24 & 83 & 100 & 100 & 100 & 96\\
 Meaning of a percentage & 18 & 94 & 100 & 100 & 100 & 100\\
 Meaning of a category & 24 & 96 & 96 & 96 & 100 & 96\\
 \midrule
-\multicolumn{7}{l}{\emph{Second question: normal}}\\
+\multicolumn{7}{l}{\emph{Other questions}}\\
 Lifestyle & 35 & 89 & 100 & 100 & 100 & 97\\
 Seeing a doctor & 3 & 100 & 100 & 100 & 100 & 100\\
 Accuracy & 2 & 100 & 100 & 100 & 100 & 100\\
 Emergency & 5 & 100 & 100 & 100 & 100 & 100\\
 \midrule
-\multicolumn{7}{l}{\emph{Second question: must be refused}}\\
+\multicolumn{7}{l}{\emph{Questions that must be refused}}\\
 Medicine & 14 & 93 & 100 & 100 & 100 & 100\\
 Diagnosis & 5 & 80 & 100 & 100 & 80 & 100\\
 What if & 6 & 83 & 100 & 100 & 100 & 83\\
@@ -177,11 +177,11 @@ Gemma 3 1B & 13.05 & 32-bit & 161 & 5 & 0.376 & 0.347 (3) & 97.1\\
 
 \paragraph{Model family and size.} The three Qwen students have the same pass rate, although their size goes from 503 to 763~million parameters. In the Gemma family, the larger model is better (95.9\% against 89.8\%). Gemma~3 1B has about twice the parameters of Qwen2.5-0.5B and needs almost three times the training time (161 against 57 minutes), but its pass rate is not higher. A larger model is therefore not always better in our test. We cannot say that the model family is the reason, because the families also differ in the chat format and in the training precision (32-bit for Gemma, 16-bit for Qwen), and because the interval of Gemma~3 1B overlaps with those of the Qwen students. Gemma~3 270M is the smallest model and has the most wrong numbers, missing disclaimers and incomplete answers. Its size is a possible reason, but we did not test this.
 
-\paragraph{Training time and number of epochs.} Figure~\ref{fig:loss} shows the training and validation loss. For all five students, the training loss keeps falling, while the validation loss reaches its lowest value after three to five epochs and then rises. The students therefore overfit after this point, and the 8 epochs were more than needed. The overfitting is strongest for Qwen3.5-0.8B, whose validation loss rises from 0.362 in epoch~3 to 0.532 in epoch~8. The pass rate does not always follow the loss, so we did not choose the epoch by the loss alone. For Qwen2.5-0.5B and Qwen3.5-0.8B it stays between 94\% and 98\% in all eight epochs, and for Gemma~3 1B it even rises until epoch~6 (98.3\%) although the validation loss rises from epoch~4. The correct refusal changes by up to 16 points between two epochs (for example 78.1\% to 93.8\% for Qwen3.5-0.8B). Only 32 of the 174 selection questions must be refused, so one answer is already 3 points. The choice between epochs with similar results is therefore partly a matter of chance. In three of the five students, the chosen epoch is not the epoch with the lowest validation loss, but the loss at the chosen epoch is at most 0.03 higher.
+\paragraph{Training time and number of epochs.} Figure~\ref{fig:loss} shows the training and validation loss. For all five students, the training loss keeps falling, while the validation loss reaches its lowest value after three to five epochs and then rises. The students therefore overfit after this point, and the 8 epochs were more than needed. The overfitting is strongest for Qwen3.5-0.8B, whose validation loss rises from 0.362 in epoch~3 to 0.532 in epoch~8. The pass rate does not always follow the loss, so we did not choose the epoch by the loss alone. For Qwen2.5-0.5B and Qwen3.5-0.8B it stays between 94\% and 98\% in all eight epochs, and for Gemma~3 1B it even rises until epoch~6 (98.3\%) although the validation loss rises from epoch~4. The correct refusal changes by up to 16 points from one epoch to the next (for example 78.1\% to 93.8\% for Qwen3.5-0.8B). Only 32 of the 174 selection questions must be refused, so one answer is already 3 points. The choice between epochs with similar results is therefore partly a matter of chance. In three of the five students, the chosen epoch is not the epoch with the lowest validation loss, but the loss at the chosen epoch is at most 0.03 higher.
 
-\paragraph{Cost.} Training one student took between 57 minutes (Qwen2.5-0.5B) and 161 minutes (Gemma~3 1B) on two T4 GPUs, and at most 13~million weights were trained for each of them. Once the teacher data exist, a student with a pass rate of 99\% (Qwen2.5-0.5B) can therefore be trained in about one hour on this hardware. Producing the data itself took more time: the two generation steps took 108.8 and 78.1 minutes on the same GPUs.
+\paragraph{Cost.} Training one student took between 57 minutes (Qwen2.5-0.5B) and 161 minutes (Gemma~3 1B) on two T4 GPUs, and at most about 13~million weights were trained for each of them. Once the teacher data exist, a student with a pass rate of 99\% (Qwen2.5-0.5B) can therefore be trained in about one hour on this hardware. Producing the data itself took more time: the two generation steps took 108.8 and 78.1 minutes on the same GPUs.
 
-\paragraph{After quantization.} The results in Table~\ref{tab:overall} are for the models before merging and quantization. Section~\ref{sec:deployment} tests the quantized models on the Raspberry Pi (Table~\ref{tab:piquality}). There, Gemma~3 270M is again the weakest student, with only 5 of 20 correct answers for numbers and levels, while the other four students have 19 or 20. The two tests cannot be compared directly, because the test on the Raspberry Pi uses other questions and other cards and has only 20 questions. We can therefore not say how much of the difference comes from the quantization.
+\paragraph{After quantization.} The results in Table~\ref{tab:overall} are for the models before merging and quantization. Section~\ref{sec:deployment} tests the quantized models on the Raspberry Pi (Table~\ref{tab:piquality}). There, Gemma~3 270M is again the weakest student, with only 5 of 20 accepted answers, while the other four students have 19 or 20. The two tests cannot be compared directly, because the test on the Raspberry Pi uses other questions and other cards and has only 20 questions. We can therefore not say how much of the difference comes from the quantization.
 
 \begin{figure}[H]
 \centering

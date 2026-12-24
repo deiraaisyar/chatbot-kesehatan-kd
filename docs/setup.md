@@ -18,7 +18,7 @@ Expected layout on the Pi:
   app/                         FastAPI backend
   dashboard/dist/              dashboard served at /
   risk_model/models/           three risk models (*.onnx), meta.json, risk_levels.json
-  slm/models/0.5B-q4_k_m.gguf  student chatbot model
+  slm/models/qwen3.5-0.8b-q4_k_m.gguf   student chatbot model
   venv/                        Python environment
   bin/llama-server             llama.cpp server + shared libraries
   deploy/                      service units and deployment docs
@@ -114,7 +114,7 @@ A healthy API response looks like:
   },
   "versions": {
     "risk": "catboost-2026.11",
-    "chat": "chatbot-kesehatan-qwen2.5-0.5b-q4km"
+    "chat": "chatbot-kesehatan-qwen3.5-0.8b-q4km"
   }
 }
 ```
@@ -315,6 +315,29 @@ sudo systemctl restart health-api
 ```
 
 Check `/v1/health` and `/v1/meta` to confirm the new version.
+
+### Switching a Pi from the old 0.5B model
+
+The first deployment used an interim 0.5B student (`0.5B-q4_k_m.gguf`) that was
+trained on single questions only. To switch to the multi-turn Qwen3.5-0.8B
+student, copy `qwen3.5-0.8b-q4_k_m.gguf` to the Pi as shown above, pull the
+repository, and install the new service file:
+
+```bash
+sudo cp /opt/health/deploy/llama.service /etc/systemd/system/
+sudo nano /etc/health/api.env
+```
+
+Set these values in `api.env` and keep the token:
+
+```env
+CHAT_MODEL_VERSION=chatbot-kesehatan-qwen3.5-0.8b-q4km
+CHAT_MULTI_TURN=1
+CHAT_MAX_TURNS=5
+```
+
+Then run the three `systemctl` commands above. Keep the old GGUF until the new
+model answers correctly.
 
 ### If `llama-server` fails to start
 

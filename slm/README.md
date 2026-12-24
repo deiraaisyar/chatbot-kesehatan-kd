@@ -40,7 +40,7 @@ Validation split, 197 answers per model that were not used to choose the epoch, 
 
 The three Qwen students cannot be separated by pass rate: the 95% interval for Qwen2.5-0.5B is 96-100%. Gemma 3 1B scores slightly lower (92-98%), but the intervals overlap; it has the largest file and the longest training time. Gemma 3 270M is lower (85-93%) and is above the 2% limit for numbers that are not on the card.
 
-The validator checks format and safety rules, not medical correctness. It compares risk levels and numbers with the card, but not measurement categories: in the example at the end of their notebooks, Qwen2.5-0.5B and Gemma 3 270M call a waist circumference "low" that the card marks as normal, and no rule covers this. Human rating is needed before choosing the final student. The hand-written test sessions (`test_convs.json`) were not available, so the validation split is the main test.
+The validator checks format and safety rules, not medical correctness. It compares risk levels and numbers with the card, but not measurement categories: in the example at the end of their notebooks, Qwen2.5-0.5B and Gemma 3 270M call a waist circumference "low" that the card marks as normal, and no rule covers this. Human rating is still needed. The app uses Qwen3.5-0.8B, chosen after the test on the Raspberry Pi 4 (section 8.3 of the [paper](../docs/paper/)). The hand-written test sessions (`test_convs.json`) were not available, so the validation split is the main test.
 
 ## Folders
 

@@ -22,7 +22,7 @@ The expected layout:
 /opt/health/app/
 /opt/health/dashboard/dist/
 /opt/health/risk_model/models/   (*.onnx, meta.json, risk_levels.json)
-/opt/health/slm/models/0.5B-q4_k_m.gguf
+/opt/health/slm/models/qwen3.5-0.8b-q4_k_m.gguf
 /opt/health/venv/
 /opt/health/bin/llama-server
 ```
@@ -41,24 +41,25 @@ Download on a laptop, then copy the verified GGUF to the Pi:
 
 ```powershell
 .\scripts\fetch_chat_model.ps1
-scp .\slm\models\0.5B-q4_k_m.gguf health@<pi-ip>:/tmp/
+scp .\slm\models\qwen3.5-0.8b-q4_k_m.gguf health@<pi-ip>:/tmp/
 ```
 
 On the Pi:
 
 ```bash
-sudo mv /tmp/0.5B-q4_k_m.gguf /opt/health/slm/models/
-sudo chown health:health /opt/health/slm/models/0.5B-q4_k_m.gguf
-sha256sum /opt/health/slm/models/0.5B-q4_k_m.gguf
+sudo mv /tmp/qwen3.5-0.8b-q4_k_m.gguf /opt/health/slm/models/
+sudo chown health:health /opt/health/slm/models/qwen3.5-0.8b-q4_k_m.gguf
+sha256sum /opt/health/slm/models/qwen3.5-0.8b-q4_k_m.gguf
 ```
 
 Expected Hugging Face LFS SHA-256 (not the HTTP ETag):
 
 ```text
-83df64b1ba663c26900df5a102ba511bd5e546bba2f5ee2d224c7bd74095c141
+7c495d2225537a77fa2eb76966b869ec5c2c3c968c62e7c49705e77b6fca2d65
 ```
 
-Build llama.cpp on the Pi (or copy a matching arm64 binary):
+Build llama.cpp on the Pi (or copy a matching arm64 binary). Qwen3.5 needs a recent
+version; the Pi test used commit `7013832`:
 
 ```bash
 cd /opt/health
@@ -84,7 +85,7 @@ sudo chmod 600 /etc/health/api.env
 ```
 
 `api.env.example` sets `CHAT_MULTI_TURN=1` for the multi-turn trained students
-in [`slm/`](../slm/). Set it to `0` only for the old single-turn 0.5B student.
+in [`slm/`](../slm/).
 
 ## 5. systemd
 
@@ -205,7 +206,7 @@ Run one assessment and one chat. Confirm:
 - red-flag cards show the emergency banner;
 - chat answers contain no invented numbers;
 - the fallback notice appears if the model fails the guard;
-- the Pi dashboard explains that each question is independent and closes the input after five answers on the same card.
+- a follow-up question uses the earlier answers, and the dashboard closes the input after five answers in one session.
 
 ## 8. Startup after reboot
 

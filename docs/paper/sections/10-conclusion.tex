@@ -1,4 +1,8 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-\guide{Summary of the problem, the approach and the main results, ending with one or two sentences on future work. No subsections.}
+We built a multi-turn chatbot that explains the risk of hypertension, diabetes and high cholesterol in Indonesian and runs on a Raspberry Pi~4. Three CatBoost models estimate the risks from twelve health values, fixed rules turn them into a result card, and a small language model explains the card. We trained five small models on answers from a larger teacher model that were filtered by code.
+
+The risk models reached an AUC between 0.754 and 0.837 on the test data. Fine-tuning raised the share of answers that follow our rules from at most 9.1\% to between 89.8\% and 99.0\%. On the Raspberry Pi, three of the five quantized models passed all 20 test questions, and we chose Qwen3.5-0.8B because it needed the least time for a full answer among these three.
+
+A small model can therefore explain a prepared result card and follow our rules on a small device. We have not shown that the explanations are medically correct or that the risks are accurate for Indonesian users. A review by doctors and a test on Indonesian data are needed before the system is used by the public.

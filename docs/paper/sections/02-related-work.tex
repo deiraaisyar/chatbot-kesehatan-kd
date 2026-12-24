@@ -2,19 +2,19 @@
 \label{sec:related}
 
 \subsection{Cardiometabolic Risk Prediction from Survey Data}
-\guide{Studies that predict hypertension, diabetes and high cholesterol from survey data such as NHANES.}
+Several studies predict diseases from the National Health and Nutrition Examination Survey (NHANES) of the United States. Dinh et al.~\cite{dinh2019} compared several machine learning models and reached an area under the ROC curve (AUC) of 0.862 for diabetes without laboratory data, using 123 variables. L\'opez-Mart\'inez et al.~\cite{lopezmartinez2020} used a neural network for hypertension and reached an AUC of 0.77. These results cannot be compared directly with ours, because the variables and labels are different. For example, our form also includes HDL cholesterol, which needs a blood test. We use only twelve values, so the form is short.
 
 \subsection{Gradient-Boosted Trees for Tabular Data}
-\guide{Why CatBoost works well on small to medium tabular data.}
+Grinsztajn et al.~\cite{grinsztajn2022} showed that tree-based models still perform better than neural networks on tabular data of medium size (about 10,000 samples). Our dataset has a similar size, with 7,425 participants. XGBoost~\cite{chen2016xgboost}, LightGBM~\cite{ke2017lightgbm} and CatBoost~\cite{prokhorenkova2018catboost} are three common libraries for this type of model, and we compare all of them.
 
 \subsection{LLMs for Explaining Risk Predictions}
-\guide{Language models as an interface to risk models (e.g. Imrie et al.) and the problem of hallucination.}
+Imrie et al.~\cite{imrie2025} used a large language model (LLM) as an interface between clinicians and risk models for cardiovascular disease and stroke. The risk comes from an external tool and not from the LLM, which helps to reduce hallucinations, i.e.\ text that is not supported by the source~\cite{ji2023hallucination}. We follow the same idea, but our users are not clinicians, and our language model is small enough to run on a Raspberry Pi.
 
 \subsection{Knowledge Distillation for Small Language Models}
-\guide{A large teacher model trains a small student through teacher-written data, and LoRA.}
+In knowledge distillation, a small student model learns from a large teacher model~\cite{hinton2015distilling}. The student can also learn directly from text that the teacher has written~\cite{kim2016sequence}. Woo et al.~\cite{woo2025} used this method to extract information from clinical notes. Their 8B student sometimes performed better than its 70B teacher, but the 1B and 3B students were weaker. Low-rank adaptation (LoRA)~\cite{hu2022lora} makes this kind of training cheaper, because only a small number of weights are trained.
 
 \subsection{Language Models on Edge Devices}
-\guide{Quantized language models on devices with limited resources (e.g. MedAide).}
+MedAide~\cite{basit2024medaide} is a medical chatbot that runs on consumer GPUs and an Nvidia Jetson board without a server. Other studies tested general language models on smaller devices. Husom et al.~\cite{husom2025} measured the energy use, speed and accuracy of 28 quantized models on a Raspberry Pi~4. Nguyen and Nguyen~\cite{nguyen2025sbc} tested 25 quantized models on three single-board computers and found that these devices can run models with up to 1.5~billion parameters. On the Raspberry Pi~4, however, models with one billion parameters or more were slow, usually below 5~tokens per second.
 
 \subsection{Research Gap}
-\guide{What earlier work does not cover: a tabular model, a result card and a distilled language model combined on a Raspberry Pi.}
+The studies above look at risk models, explanations by an LLM, distillation, and small devices separately. We did not find a system that combines a risk model, a rule-based result card and a distilled language model on a Raspberry Pi, with explanations in Indonesian. This paper combines these parts in one system and tests them together.

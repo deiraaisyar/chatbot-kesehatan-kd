@@ -4,13 +4,10 @@ LaTeX source of the conference paper (Springer LNCS format, `llncs` class): "An 
 
 ## Status
 
-| Part | State |
-|---|---|
-| 3.3, 4, 5, 6, 7 | Written |
-| 8 | Written. The test without internet is still to be done |
-| Abstract, 1, 2, 3.1, 3.2, 9, 10 | To be written |
+All sections, the abstract and the keywords are written. Still to be done:
 
-An unwritten part carries a `\guide{...}` note (grey italics in the PDF) that says what it must contain. Delete the note once the part is written.
+- the test on the Raspberry Pi without internet;
+- a new measurement of the first-answer time in Table 15 (see Section 8.3).
 
 ## Files
 

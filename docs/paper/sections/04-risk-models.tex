@@ -21,14 +21,14 @@ The positive rates are 37.0\% for hypertension, 35.1\% for high cholesterol and 
 \subsection{Features and Preprocessing}
 The models use twelve features that a user can type into a form: age, sex, BMI, systolic and diastolic blood pressure, waist circumference, HDL cholesterol, smoking history (at least 100 cigarettes in life), family history of diabetes and of heart attack, and vigorous and moderate recreational activity. We split the participants into 5,197 for training, 1,114 for validation and 1,114 for testing (70/15/15). The training part was separated with stratification on the combination of the three labels.
 
-Some answers are missing. In the training data, waist circumference is missing for 2.0\% of the participants, family history of diabetes for 5.8\% and family history of heart attack for 6.6\%. We did not fill in these values, because CatBoost can handle missing values directly. The application does the same when a user leaves an optional field empty.
+Some answers are missing. In the training data, waist circumference is missing for 2.0\% of the participants, family history of diabetes for 5.8\% and family history of heart attack for 6.6\%. We did not fill in these values, because CatBoost can handle missing values directly. The application does the same when a user leaves an optional field empty. There is one weak point: the answer about vigorous activity was never missing in the training data. When a user leaves it empty, the models therefore give the same result as for the answer ``no''.
 
-Variables that define a label must not be used as inputs. We checked this with five-fold cross-validation on the training data, using XGBoost~\cite{chen2016xgboost}. When HbA1c and glucose are added, the area under the ROC curve (AUC) for diabetes rises from 0.824 to 0.970. This gain is not real, because these two values are part of the diabetes label. We therefore left them out. We also left out total cholesterol, which raises the AUC for high cholesterol from 0.765 to 0.780.
+Variables that define a label must not be used as inputs. We checked this with five-fold cross-validation on the training data, using XGBoost~\cite{chen2016xgboost}. When HbA1c and glucose are added, the AUC for diabetes rises from 0.824 to 0.970. This gain is not real, because these two values are part of the diabetes label. We therefore left them out. We also left out total cholesterol, which raises the AUC for high cholesterol from 0.765 to 0.780.
 
 We compared feature sets in the same way. Adding the family history and recreational activity questions to the other eight features raises the AUC for diabetes from 0.796 to 0.824. The change is smaller for hypertension (0.808 to 0.813) and for high cholesterol (0.761 to 0.765).
 
 \subsection{CatBoost Training}
-We compared five types of models on the twelve features (Table~\ref{tab:models}). The results are very close, with a difference of at most 0.006 for each condition. We chose CatBoost~\cite{prokhorenkova2018catboost} because it accepts missing values and can be exported to ONNX, not because it has a higher AUC.
+We compared five types of models on the twelve features (Table~\ref{tab:models}). The results are very close, with a difference of at most 0.006 for each condition. We chose CatBoost~\cite{prokhorenkova2018catboost} because it accepts missing values and can be exported to ONNX, not because it has a higher AUC. XGBoost and LightGBM would also be suitable.
 
 \begin{table}[H]
 \caption{Model comparison on the training data (AUC, five-fold cross-validation).}

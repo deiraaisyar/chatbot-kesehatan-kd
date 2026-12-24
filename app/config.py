@@ -42,7 +42,7 @@ def _env_csv(name: str) -> tuple[str, ...]:
 class Settings:
     api_token: str = ""
     risk_model_version: str = "catboost-2026.11"
-    chat_model_version: str = "chatbot-kesehatan-qwen2.5-0.5b-q4km"
+    chat_model_version: str = "chatbot-kesehatan-qwen3.5-0.8b-q4km"
 
     model_dir: Path = field(default_factory=lambda: BASE_DIR / "risk_model" / "models")
     meta_path: Path = field(default_factory=lambda: BASE_DIR / "risk_model" / "models" / "meta.json")
@@ -76,7 +76,7 @@ def load_settings() -> Settings:
         api_token=_env("HEALTH_API_TOKEN", ""),
         risk_model_version=_env("RISK_MODEL_VERSION", "catboost-2026.11"),
         chat_model_version=_env(
-            "CHAT_MODEL_VERSION", "chatbot-kesehatan-qwen2.5-0.5b-q4km"
+            "CHAT_MODEL_VERSION", "chatbot-kesehatan-qwen3.5-0.8b-q4km"
         ),
         model_dir=Path(_env("RISK_MODEL_DIR", str(BASE_DIR / "risk_model" / "models"))).resolve(),
         meta_path=Path(

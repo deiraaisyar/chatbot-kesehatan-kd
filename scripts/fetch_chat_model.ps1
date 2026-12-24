@@ -5,12 +5,12 @@ param(
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 if (-not $Destination) {
-    $Destination = Join-Path $repo "slm\models\0.5B-q4_k_m.gguf"
+    $Destination = Join-Path $repo "slm\models\qwen3.5-0.8b-q4_k_m.gguf"
 }
 $Destination = [IO.Path]::GetFullPath($Destination)
-$url = "https://huggingface.co/naiiaiai/chatbot-kesehatan-qwen2.5-0.5b/resolve/main/gguf/0.5B-q4_k_m.gguf?download=true"
+$url = "https://huggingface.co/ayaayaa/chatbot-kesehatan-qwen3.5-0.8b-multiturn/resolve/main/gguf/qwen3.5-0.8b-q4_k_m.gguf?download=true"
 # Hugging Face LFS SHA-256 (not the HTTP ETag from a HEAD request).
-$expected = "83df64b1ba663c26900df5a102ba511bd5e546bba2f5ee2d224c7bd74095c141"
+$expected = "7c495d2225537a77fa2eb76966b869ec5c2c3c968c62e7c49705e77b6fca2d65"
 
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Destination) | Out-Null
 
@@ -24,7 +24,7 @@ if (Test-Path -LiteralPath $Destination) {
     Remove-Item -LiteralPath $Destination -Force
 }
 
-Write-Host "Downloading the Qwen2.5-0.5B Q4_K_M GGUF (~380 MiB)..."
+Write-Host "Downloading the Qwen3.5-0.8B Q4_K_M GGUF (~510 MiB)..."
 if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
     & curl.exe -L --fail --retry 3 --output $Destination $url
 } else {

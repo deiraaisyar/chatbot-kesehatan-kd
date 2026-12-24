@@ -2,7 +2,16 @@
 \label{sec:introduction}
 
 \subsection{Motivation and Problem}
-\guide{Why private risk screening that works without the cloud is needed, especially in areas with limited internet access.}
+Many people with hypertension do not know that they have it. In a national survey from 2018, 33.3\% of Indonesian adults had hypertension, and 76.3\% of them had not been diagnosed~\cite{oktamianti2023}. A risk estimate can encourage people to see a doctor, but a percentage alone may be hard to understand without medical training.
+
+A chatbot can explain the result in simple words. However, a cloud chatbot needs an internet connection and sends health data to an outside server. Language models can also write text that sounds right but is not supported by the facts~\cite{ji2023hallucination}, which is a serious problem for health questions.
 
 \subsection{Our Approach}
-\guide{A tabular model estimates the risk, fixed rules build the result card, and a small distilled language model explains the card on a Raspberry Pi 4.}
+We built a system that runs on one Raspberry Pi~4. CatBoost models estimate the risk of hypertension, diabetes and high cholesterol. Fixed rules turn the estimates into a result card, and a small language model explains the card in Indonesian. The chatbot is multi-turn: the user can ask up to five questions in one session, and the model also reads the earlier questions and answers. The language model does not calculate any risk, and each answer is checked before it is shown.
+
+This paper has three main contributions:
+\begin{itemize}
+\item three risk models that use only twelve values from a form (Section~\ref{sec:risk});
+\item an Indonesian dataset with 2,848 single answers and 1,117 multi-turn conversations, written by a larger teacher model and filtered by rules (Section~\ref{sec:distillation});
+\item a comparison of five small language models before and after fine-tuning, and on the Raspberry Pi~4 (Sections~\ref{sec:evaluation} and~\ref{sec:deployment}).
+\end{itemize}
