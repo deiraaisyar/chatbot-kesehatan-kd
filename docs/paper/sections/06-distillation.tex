@@ -75,6 +75,8 @@ Every teacher answer was checked by code with the 13 rules in Table~\ref{tab:rul
 \caption{Rules of the answer validator. Rules marked with * are only used for certain question types.}
 \label{tab:rules}
 \centering
+\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{ll}
 \toprule
 Group & The answer must\\
@@ -116,6 +118,8 @@ Table~\ref{tab:data} shows the final dataset. The accepted single answers and th
 \caption{Size of the final dataset. One row is one single answer or one conversation.}
 \label{tab:data}
 \centering
+\small
+\setlength{\tabcolsep}{7pt}
 \begin{tabular}{lccccc}
 \toprule
  & Patients & 1 turn & 2 turns & 3 turns & Total rows\\
@@ -156,6 +160,8 @@ Table~\ref{tab:students} shows the size of each student. Although the name of th
 \caption{The five students. The number of parameters includes the LoRA weights. The bits per weight are the average after quantization.}
 \label{tab:students}
 \centering
+\small
+\setlength{\tabcolsep}{6pt}
 \begin{tabular}{lcccc}
 \toprule
  & Parameters & Trained & GGUF file & Bits per\\
@@ -170,4 +176,4 @@ Gemma 3 1B & 1,013 & 13.05 & 806 & 6.40\\
 \end{tabular}
 \end{table}
 
-The validation answers were generated before the merging and the quantization. We have not yet measured how much the quantization changes the answers.
+The validation answers were generated before the merging and the quantization. Section~\ref{sec:deployment} tests the quantized models on the Raspberry Pi, but with other questions, so we have not measured the effect of the quantization alone.

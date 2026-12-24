@@ -34,9 +34,12 @@ We compared five types of models on the twelve features (Table~\ref{tab:models})
 \caption{Model comparison on the training data (AUC, five-fold cross-validation).}
 \label{tab:models}
 \centering
+\small
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lccccc}
 \toprule
-Condition & Logistic reg. & Random forest & XGBoost & LightGBM~\cite{ke2017lightgbm} & CatBoost\\
+ & Logistic & Random & & &\\
+Condition & regression & forest & XGBoost & LightGBM~\cite{ke2017lightgbm} & CatBoost\\
 \midrule
 Hypertension & 0.810 & 0.810 & 0.813 & 0.811 & 0.812\\
 Diabetes & 0.822 & 0.818 & 0.824 & 0.820 & 0.821\\
@@ -56,9 +59,12 @@ Table~\ref{tab:test} shows the results on the test data. The AUC is 0.837 for hy
 \caption{Results of the CatBoost models on the test data. The 95\% confidence intervals (CI) come from 1,000 bootstrap samples. PR-AUC: area under the precision-recall curve; ECE: expected calibration error.}
 \label{tab:test}
 \centering
+\small
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lccccc}
 \toprule
-Condition & Positive rate & AUC (95\% CI) & PR-AUC & Brier score & ECE\\
+ & Positive & & & Brier &\\
+Condition & rate & AUC (95\% CI) & PR-AUC & score & ECE\\
 \midrule
 Hypertension & 0.381 & 0.837 (0.813--0.858) & 0.729 & 0.160 & 0.027\\
 Diabetes & 0.199 & 0.831 (0.804--0.855) & 0.536 & 0.123 & 0.026\\

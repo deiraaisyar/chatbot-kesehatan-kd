@@ -6,10 +6,9 @@ LaTeX source of the conference paper (Springer LNCS format, `llncs` class): "An 
 
 | Part | State |
 |---|---|
-| 3.3, 4, 5, 6, 7.1, 7.5 | Written |
-| 7.2 to 7.4 | Figures are in place, the text is still to be written |
-| 8.3 | Empty tables, to be filled with measurements on the Raspberry Pi |
-| Abstract, 1, 2, 3.1, 3.2, 8.1, 8.2, 9, 10 | To be written |
+| 3.3, 4, 5, 6, 7 | Written |
+| 8 | Written. The test without internet is still to be done |
+| Abstract, 1, 2, 3.1, 3.2, 9, 10 | To be written |
 
 An unwritten part carries a `\guide{...}` note (grey italics in the PDF) that says what it must contain. Delete the note once the part is written.
 
